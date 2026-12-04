@@ -42,6 +42,47 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+## Données de démonstration
+
+```bash
+python manage.py seed_demo            # charge le jeu de données fictif
+python manage.py seed_demo --reset    # le recharge à l'identique
+```
+
+4 entreprises clientes, 18 tickets (dont 4 à classer par l'IA), commentaires, interventions et historique. Toutes les données sont **fictives** (domaines en `.example`). Mot de passe commun des comptes de démo : `demo-pass-2026`.
+
+| Compte | Rôle | Voit |
+|---|---|---|
+| `admin` | Administrateur | Tout, y compris `/admin/` |
+| `manager` | Responsable | Tous les tickets, statistiques |
+| `karim`, `julie` | Techniciens | Tous les tickets, interventions |
+| `paul`, `ines`, `marc`, `lea` | Clients | Uniquement les tickets de leur entreprise |
+
+## Modèle de données
+
+```mermaid
+erDiagram
+    Customer ||--o{ User : "emploie (rôle CLIENT)"
+    Customer ||--o{ Ticket : "ouvre"
+    User ||--o{ Ticket : "crée"
+    User |o--o{ Ticket : "est assigné à"
+    Category |o--o{ Ticket : "classe"
+    Ticket }o--o{ Tag : "étiquettes (N-N)"
+    Ticket ||--o{ Comment : "contient"
+    Ticket ||--o{ TicketEvent : "historique"
+    Ticket ||--o{ Intervention : "nécessite"
+    User ||--o{ Intervention : "réalise"
+    Ticket ||--o{ AISuggestion : "reçoit"
+```
+
+Règles garanties **par PostgreSQL** (contraintes `CHECK`), pas seulement par l'application :
+
+- un utilisateur client est rattaché à une entreprise, un membre du personnel ne l'est pas ;
+- un ticket résolu ou fermé a une date de résolution ;
+- une intervention se termine après avoir commencé, et une intervention terminée a une date de fin.
+
+Choix de suppression (`on_delete`) : une entreprise qui a des tickets ne peut pas être supprimée (`PROTECT`) ; supprimer un ticket supprime ses commentaires, interventions et historique (`CASCADE`) ; l'historique survit à la suppression de son auteur (`SET_NULL`).
+
 ## Tests et qualité
 
 ```bash
