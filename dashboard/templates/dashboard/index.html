@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load i18n dashboard_tags ticket_tags %}
+{% block title %}{% translate "Tableau de bord" %}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end gap-2">
+  <h1 class="text-2xl font-semibold">{% translate "Tableau de bord" %}</h1>
+  <p class="text-sm text-slate-500">{% blocktranslate with time=now|time:"H:i" %}Chiffres calculés à {{ time }}{% endblocktranslate %}</p>
+</div>
+
+{# --- Headline numbers: a figure is clearer than a chart for a single value. --- #}
+<section class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="{% translate 'Indicateurs' %}">
+  <a href="{{ urls.open }}" class="card p-4 hover:ring-teal-600">
+    <p class="text-sm text-slate-500">{% translate "Tickets ouverts" %}</p>
+    <p class="mt-1 text-3xl font-semibold tabular-nums">{{ kpis.open }}</p>
+  </a>
+  <a href="{{ urls.critical }}" class="card p-4 hover:ring-teal-600">
+    <p class="text-sm text-slate-500">{% translate "Critiques ouverts" %}</p>
+    <p class="mt-1 flex items-center gap-2 text-3xl font-semibold tabular-nums {% if kpis.critical %}text-red-700{% endif %}">
+      {{ kpis.critical }}{% if kpis.critical %}<span class="badge bg-red-50 text-red-700 ring-red-300">{% translate "à traiter" %}</span>{% endif %}
+    </p>
+  </a>
+  <div class="card p-4">
+    <p class="text-sm text-slate-500">{% translate "Ouverts sans technicien" %}</p>
+    <p class="mt-1 text-3xl font-semibold tabular-nums">{{ kpis.unassigned }}</p>
+  </div>
+  <div class="card p-4">
+    <p class="text-sm text-slate-500">{% translate "Ouverts à classer" %}</p>
+    <p class="mt-1 text-3xl font-semibold tabular-nums">{{ kpis.unclassified }}</p>
+  </div>
+  <div class="card p-4">
+    <p class="text-sm text-slate-500">{% translate "Créés / résolus (7 j)" %}</p>
+    <p class="mt-1 text-3xl font-semibold tabular-nums">{{ kpis.created_week }} <span class="text-slate-400">/</span> {{ kpis.resolved_week }}</p>
+  </div>
+  <div class="card p-4">
+    <p class="text-sm text-slate-500">{% translate "Résolution moyenne (30 j)" %}</p>
+    <p class="mt-1 text-3xl font-semibold tabular-nums">{{ kpis.avg_resolution|short_duration }}</p>
+  </div>
+</section>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  {# --- Tickets created per day: a column chart, one hue, zero days kept. --- #}
+  <section class="card p-5 lg:col-span-2">
+    <h2 class="font-semibold">{% translate "Tickets créés par jour" %}</h2>
+    <p class="mb-4 text-sm text-slate-500">{% blocktranslate with total=per_day_total peak=per_day_max %}30 derniers jours : {{ total }} tickets, au plus {{ peak }} par jour.{% endblocktranslate %}</p>
+    <div class="flex h-40 items-end gap-0.5 border-b border-slate-300" role="img" aria-label="{% translate 'Histogramme des tickets créés par jour, détail dans le tableau ci-dessous' %}">
+      {% for d in per_day %}
+      <div class="group relative flex h-full flex-1 items-end justify-center hover:bg-slate-50">
+        <div class="w-full max-w-4 rounded-t-sm bg-teal-600 group-hover:bg-teal-800" style="height: {{ d.count|bar_pct:per_day_max }}%"></div>
+        <span class="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white group-hover:block">{{ d.day|date:"D d/m" }} · {{ d.count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-1 flex justify-between text-xs text-slate-500">
+      <span>{{ per_day.0.day|date:"d/m" }}</span><span>{{ per_day.14.day|date:"d/m" }}</span><span>{% translate "aujourd'hui" %}</span>
+    </div>
+    <details class="mt-3 text-sm">
+      <summary class="cursor-pointer text-slate-500">{% translate "Voir les données" %}</summary>
+      <table class="mt-2 w-full max-w-xs text-left">
+        <thead><tr class="text-slate-500"><th class="font-normal">{% translate "Jour" %}</th><th class="text-right font-normal">{% translate "Tickets" %}</th></tr></thead>
+        <tbody>{% for d in per_day %}<tr><td>{{ d.day|date:"D d/m" }}</td><td class="text-right tabular-nums">{{ d.count }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </details>
+  </section>
+
+  <section class="card p-5">
+    <h2 class="mb-3 font-semibold">{% translate "Tous les tickets par statut" %}</h2>
+    {% for s in statuses %}
+    {% include "dashboard/_bar.html" with label=s.label count=s.count max=status_max url=s.url %}
+    {% endfor %}
+  </section>
+
+  <section class="card p-5">
+    <h2 class="mb-3 font-semibold">{% translate "Ouverts par catégorie" %}</h2>
+    {% for c in categories %}
+    {% translate "À classer" as unclassified %}
+    {% include "dashboard/_bar.html" with label=c.label|default:unclassified count=c.count max=category_max url=c.url %}
+    {% empty %}
+    <p class="text-sm text-slate-500">{% translate "Aucun ticket ouvert." %}</p>
+    {% endfor %}
+  </section>
+
+  <section class="card p-5">
+    <h2 class="mb-3 font-semibold">{% translate "Charge des techniciens" %}</h2>
+    <p class="-mt-2 mb-2 text-xs text-slate-500">{% translate "Tickets ouverts assignés" %}</p>
+    {% for tech in workload %}
+    {% include "dashboard/_bar.html" with label=tech.label count=tech.count max=workload_max url=tech.url %}
+    {% if tech.critical %}<p class="-mt-1 mb-1 pl-1 text-xs text-red-700">{% blocktranslate count n=tech.critical %}dont {{ n }} critique{% plural %}dont {{ n }} critiques{% endblocktranslate %}</p>{% endif %}
+    {% empty %}
+    <p class="text-sm text-slate-500">{% translate "Aucun technicien actif." %}</p>
+    {% endfor %}
+  </section>
+
+  <section class="card p-5">
+    <h2 class="font-semibold">{% translate "Assistant IA" %}</h2>
+    <p class="mb-3 text-sm text-slate-500">{% blocktranslate with calls=ai.calls failed=ai.failed %}30 derniers jours : {{ calls }} appels, {{ failed }} en échec{% endblocktranslate %}{% if ai.avg_latency_ms %} · {% blocktranslate with ms=ai.avg_latency_ms|floatformat:0 %}{{ ms }} ms en moyenne{% endblocktranslate %}{% endif %}.</p>
+    {% if ai.reviewed %}
+    <p class="mb-1 text-xs text-slate-500">{% blocktranslate count n=ai.reviewed %}Décision humaine sur {{ n }} classification{% plural %}Décisions humaines sur {{ n }} classifications{% endblocktranslate %}</p>
+    {% translate "Acceptée" as l1 %}{% translate "Corrigée" as l2 %}{% translate "Rejetée" as l3 %}
+    {% include "dashboard/_bar.html" with label=l1 count=ai.accepted_pct max=100 suffix=" %" url="" %}
+    {% include "dashboard/_bar.html" with label=l2 count=ai.modified_pct max=100 suffix=" %" url="" %}
+    {% include "dashboard/_bar.html" with label=l3 count=ai.rejected_pct max=100 suffix=" %" url="" %}
+    {% else %}
+    <p class="text-sm text-slate-500">{% translate "Aucune classification validée pour l'instant." %}</p>
+    {% endif %}
+    {% if ai.pending %}<p class="mt-2 text-sm">{% blocktranslate count n=ai.pending %}{{ n }} proposition attend une validation.{% plural %}{{ n }} propositions attendent une validation.{% endblocktranslate %}</p>{% endif %}
+  </section>
+
+  <section class="card p-5 lg:col-span-3">
+    <h2 class="mb-3 font-semibold">{% translate "Activité récente" %}</h2>
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for event in events %}
+      <li class="flex flex-wrap items-baseline gap-x-3 py-2">
+        <a class="font-medium text-teal-800 hover:underline" href="{% url 'tickets:detail' event.ticket_id %}">#{{ event.ticket_id }}</a>
+        <span class="min-w-0 flex-1 truncate text-slate-500">{{ event.ticket.title }}</span>
+        <span>{% event_label event %}</span>
+        <span class="text-xs text-slate-500">{{ event.created_at|date:"d/m H:i" }} · {{ event.actor|default:_("système") }}</span>
+      </li>
+      {% empty %}
+      <li class="py-2 text-slate-500">{% translate "Aucune activité." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -87,6 +87,21 @@ Règles garanties **par PostgreSQL** (contraintes `CHECK`), pas seulement par l'
 
 Choix de suppression (`on_delete`) : une entreprise qui a des tickets ne peut pas être supprimée (`PROTECT`) ; supprimer un ticket supprime ses commentaires, interventions et historique (`CASCADE`) ; l'historique survit à la suppression de son auteur (`SET_NULL`).
 
+## Tableau de bord
+
+Page d'accueil de l'équipe support (`/dashboard/`) ; un client arrive directement sur ses demandes.
+
+- Indicateurs : tickets ouverts, critiques, sans technicien, à classer, créés / résolus sur 7 jours, temps moyen de résolution sur 30 jours.
+- Graphiques : tickets créés par jour (30 jours), répartition par statut, tickets ouverts par catégorie, charge des techniciens, usage de l'assistant IA (taux de propositions acceptées, corrigées, rejetées).
+- Chaque barre est un lien vers la liste des tickets filtrée correspondante.
+- Graphiques en HTML et CSS, sans bibliothèque JavaScript ; chaque valeur est aussi écrite en chiffres, et un tableau de données accompagne l'histogramme.
+
+Côté requêtes (`dashboard/queries.py`) :
+
+- **Nombre de requêtes constant** : 7 requêtes SQL pour la page, quel que soit le volume (un test le vérifie avec 2 puis 40 tickets).
+- **Agrégats conditionnels** : `Count(..., filter=Q(...))` devient `COUNT(*) FILTER (WHERE ...)` en PostgreSQL, ce qui calcule les six indicateurs en une seule requête.
+- **SQL brut, une fois, justifié** : pour compter les tickets par jour *y compris les jours sans ticket*, l'ORM ne sait pas générer le calendrier. La requête utilise `generate_series` (PostgreSQL) et une jointure externe. Les valeurs sont passées en paramètres, jamais concaténées dans la chaîne : pas d'injection SQL possible. Les dates sont calculées dans le fuseau `Europe/Paris`.
+
 ## Assistant IA
 
 L'IA **propose**, un technicien **décide**. Elle n'écrit jamais dans un ticket : elle produit une `AISuggestion`, et seule une validation humaine l'applique.

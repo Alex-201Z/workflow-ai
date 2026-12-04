@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "customers",
     "tickets",
     "ai",
+    "dashboard",
 ]
 
 MIDDLEWARE = [

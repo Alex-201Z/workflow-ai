@@ -14,6 +14,7 @@
     <nav class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
       <a href="{% url 'home' %}" class="text-lg font-semibold tracking-tight">WORKFLOW <span class="text-teal-300">AI</span></a>
       <div class="flex flex-wrap gap-4 text-sm">
+        {% if perms_wf.view_dashboard %}<a href="{% url 'dashboard:index' %}" class="hover:text-teal-200">{% translate "Tableau de bord" %}</a>{% endif %}
         <a href="{% url 'tickets:list' %}" class="hover:text-teal-200">{% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}</a>
         {% if perms_wf.view_customers %}<a href="{% url 'customers:list' %}" class="hover:text-teal-200">{% translate "Clients" %}</a>{% endif %}
         {% if user.is_superuser %}<a href="{% url 'admin:index' %}" class="hover:text-teal-200">{% translate "Administration" %}</a>{% endif %}

@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
+
+from dashboard import views as dashboard_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -10,7 +11,8 @@ urlpatterns = [
     path("customers/", include("customers.urls")),
     path("tickets/", include("tickets.urls")),
     path("ai/", include("ai.urls")),
-    path("", RedirectView.as_view(pattern_name="tickets:list"), name="home"),
+    path("dashboard/", include("dashboard.urls")),
+    path("", dashboard_views.home, name="home"),
 ]
 
 if "debug_toolbar" in settings.INSTALLED_APPS:

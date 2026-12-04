@@ -1,0 +1,10 @@
+{% load dashboard_tags %}
+{# One horizontal bar: label | bar (length = magnitude, single hue) | value. #}
+{# The value is always written: the bar is never the only way to read it. #}
+<{% if url %}a href="{{ url }}"{% else %}div{% endif %} class="group grid grid-cols-[minmax(0,9rem)_1fr_3.5rem] items-center gap-3 rounded px-1 py-1.5 {% if url %}hover:bg-slate-50{% endif %}" title="{{ label }} : {{ count }}">
+  <span class="truncate text-slate-600">{{ label }}</span>
+  <span class="h-2.5 rounded-r-sm bg-slate-100" aria-hidden="true">
+    <span class="block h-2.5 rounded-r-sm bg-teal-600 {% if url %}group-hover:bg-teal-800{% endif %}" style="width: {{ count|bar_pct:max }}%"></span>
+  </span>
+  <span class="whitespace-nowrap text-right font-medium tabular-nums">{{ count }}{{ suffix }}</span>
+</{% if url %}a{% else %}div{% endif %}>
