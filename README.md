@@ -1,8 +1,25 @@
 # WORKFLOW AI
 
+[![CI](https://github.com/Alex-201Z/workflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Alex-201Z/workflow-ai/actions/workflows/ci.yml)
+
 Application web de gestion des demandes clients et des interventions techniques, assistée par une IA qui **propose** (catégorie, priorité, résumé) et un technicien qui **décide**.
 
-> Projet en cours de construction. Ce README est complété à chaque étape.
+## Fonctionnalités
+
+- **Portail client** : un client se connecte, ouvre une demande, suit son avancement, répond aux questions du support, confirme ou rouvre un ticket résolu. Il ne voit que les tickets de son entreprise.
+- **Support** : liste filtrable (recherche, statut, priorité, catégorie, technicien, client), fiche ticket, prise en charge, workflow des statuts, commentaires publics et notes internes, interventions, historique complet.
+- **Assistant IA** : proposition de catégorie et de priorité avec justification, résumé du ticket ; rien n'est appliqué sans validation humaine. Modèle local, mode sans IA.
+- **Tableau de bord** : indicateurs, tickets par jour, par statut, par catégorie, charge des techniciens, taux d'acceptation des propositions de l'IA.
+- **Rôles** : client, technicien, responsable, administrateur.
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Applications, couches (avec leur équivalent Laravel), cycle d'une requête HTMX, modèle de données, workflow des statuts, tests, livraison |
+| [docs/decisions.md](docs/decisions.md) | Les choix techniques : alternative écartée, raison, limite assumée |
+| [docs/ia.md](docs/ia.md) | Conception de l'assistant IA, réponses aux exigences, mesures de performance |
+| [docs/securite.md](docs/securite.md) | Matrice des droits, mesures de sécurité, confidentialité, ce qui n'est pas couvert |
 
 ## Stack
 
@@ -57,9 +74,9 @@ python manage.py seed_demo --reset    # le recharge à l'identique
 
 | Compte | Rôle | Voit |
 |---|---|---|
-| `admin` | Administrateur | Tout, y compris `/admin/` |
-| `manager` | Responsable | Tous les tickets, statistiques |
-| `karim`, `julie` | Techniciens | Tous les tickets, interventions |
+| `admin` | Administrateur | Tout, y compris `/admin/` et la suppression de tickets |
+| `manager` | Responsable | Tous les tickets, tableau de bord, gestion des clients |
+| `karim`, `julie` | Techniciens | Tous les tickets, tableau de bord, assistant IA, interventions |
 | `paul`, `ines`, `marc`, `lea` | Clients | Uniquement les tickets de leur entreprise |
 
 ## Modèle de données
@@ -87,6 +104,8 @@ Règles garanties **par PostgreSQL** (contraintes `CHECK`), pas seulement par l'
 
 Choix de suppression (`on_delete`) : une entreprise qui a des tickets ne peut pas être supprimée (`PROTECT`) ; supprimer un ticket supprime ses commentaires, interventions et historique (`CASCADE`) ; l'historique survit à la suppression de son auteur (`SET_NULL`).
 
+Détail des champs, workflow des statuts et couches de l'application : [docs/architecture.md](docs/architecture.md).
+
 ## Tableau de bord
 
 Page d'accueil de l'équipe support (`/dashboard/`) ; un client arrive directement sur ses demandes.
@@ -98,7 +117,7 @@ Page d'accueil de l'équipe support (`/dashboard/`) ; un client arrive directeme
 
 Côté requêtes (`dashboard/queries.py`) :
 
-- **Nombre de requêtes constant** : 7 requêtes SQL pour la page, quel que soit le volume (un test le vérifie avec 2 puis 40 tickets).
+- **Nombre de requêtes constant** : 7 requêtes SQL pour les données de la page (9 avec la session et l'utilisateur), quel que soit le volume ; un test le vérifie avec 2 puis 40 tickets.
 - **Agrégats conditionnels** : `Count(..., filter=Q(...))` devient `COUNT(*) FILTER (WHERE ...)` en PostgreSQL, ce qui calcule les six indicateurs en une seule requête.
 - **SQL brut, une fois, justifié** : pour compter les tickets par jour *y compris les jours sans ticket*, l'ORM ne sait pas générer le calendrier. La requête utilise `generate_series` (PostgreSQL) et une jointure externe. Les valeurs sont passées en paramètres, jamais concaténées dans la chaîne : pas d'injection SQL possible. Les dates sont calculées dans le fuseau `Europe/Paris`.
 
@@ -143,7 +162,7 @@ ollama pull qwen3:4b-instruct-2507-q4_K_M
 python manage.py ai_warmup    # charge le modèle en mémoire avant une démo
 ```
 
-Le premier chargement du modèle prend de 30 s à 1 min ; ensuite une classification répond en 3 à 4 s sur la machine de développement.
+Le premier chargement du modèle a pris de 26 s à 72 s selon les essais ; ensuite une classification répond en 3 à 4 s sur la machine de développement. Détails et mesures : [docs/ia.md](docs/ia.md).
 
 ## Tests et qualité
 
@@ -153,7 +172,7 @@ pytest --cov                  # avec couverture
 ruff check . && ruff format --check .
 ```
 
-La CI GitHub Actions exécute ces mêmes commandes sur un PostgreSQL 17, et vérifie qu'aucune migration n'a été oubliée.
+167 tests, couverture 92 %. La CI GitHub Actions exécute ces mêmes commandes sur un PostgreSQL 17, et vérifie qu'aucune migration n'a été oubliée.
 
 ## Configuration
 

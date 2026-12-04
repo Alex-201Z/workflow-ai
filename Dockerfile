@@ -6,10 +6,12 @@ RUN npm ci --no-audit --no-fund
 COPY assets ./assets
 COPY templates ./templates
 # Tailwind scans the apps' templates and template tags for class names.
+# Every new app with templates must be listed here, or its classes are missing.
 COPY accounts ./accounts
 COPY customers ./customers
 COPY tickets ./tickets
 COPY ai ./ai
+COPY dashboard ./dashboard
 RUN mkdir -p static/css && npm run build:css
 
 # --- Stage 2: the application image (no Node inside) ------------------------
