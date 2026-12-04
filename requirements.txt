@@ -1,0 +1,8 @@
+# Runtime dependencies (installed in the Docker image).
+Django==5.2.20
+psycopg[binary]==3.3.9
+django-environ==0.14.0
+whitenoise==6.12.0
+gunicorn==27.0.1
+pydantic==2.14.4
+httpx==0.29.0
