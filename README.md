@@ -21,6 +21,16 @@ Application web de gestion des demandes clients et des interventions techniques,
 | [docs/ia.md](docs/ia.md) | Conception de l'assistant IA, réponses aux exigences, mesures de performance |
 | [docs/securite.md](docs/securite.md) | Matrice des droits, mesures de sécurité, confidentialité, ce qui n'est pas couvert |
 
+## Développement assisté par IA
+
+Ce projet a été développé avec un assistant de code IA (Claude Code), utilisé comme binôme et non comme générateur automatique :
+
+- **Décisions** : le périmètre et les choix de produit (modèle local, portail client, interface en français, rôles) ont été arrêtés par l'auteur ; l'assistant propose, l'auteur tranche.
+- **Méthode** : un plan avant chaque fonctionnalité, puis le code, les tests, et une vérification dans le navigateur avant de passer à la suite.
+- **Contrôle** : aucune fonctionnalité n'est considérée comme terminée sans tests ; la CI rejoue Ruff, la vérification des migrations et toute la suite de tests à chaque envoi.
+- **Explicabilité** : chaque choix est documenté avec l'alternative écartée et sa limite ([docs/decisions.md](docs/decisions.md)), pour pouvoir être expliqué et défendu.
+- **Traçabilité** : les commits écrits avec l'assistant portent la mention `Co-Authored-By`.
+
 ## Stack
 
 | Couche | Choix |
