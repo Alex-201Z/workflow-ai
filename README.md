@@ -87,6 +87,49 @@ Règles garanties **par PostgreSQL** (contraintes `CHECK`), pas seulement par l'
 
 Choix de suppression (`on_delete`) : une entreprise qui a des tickets ne peut pas être supprimée (`PROTECT`) ; supprimer un ticket supprime ses commentaires, interventions et historique (`CASCADE`) ; l'historique survit à la suppression de son auteur (`SET_NULL`).
 
+## Assistant IA
+
+L'IA **propose**, un technicien **décide**. Elle n'écrit jamais dans un ticket : elle produit une `AISuggestion`, et seule une validation humaine l'applique.
+
+| Fonction | Ce que l'IA renvoie | Effet sur le ticket |
+|---|---|---|
+| Classification | catégorie, priorité, justification, confiance (indicative) | aucun tant qu'un technicien n'a pas cliqué « Appliquer » (valeurs modifiables avant) |
+| Résumé | résumé, problème, actions faites, actions restantes, informations manquantes | aucun : aide à la lecture |
+
+```mermaid
+flowchart LR
+    T[Ticket] --> P[Prompt<br/>sans nom ni e-mail] --> F{Fournisseur}
+    F -->|ollama| O[Modèle local]
+    F -->|fake| K[Mots-clés, tests]
+    O & K --> V[Validation Pydantic<br/>schéma + catégories réelles]
+    V -->|valide| S[(AISuggestion<br/>PENDING)]
+    V -->|invalide / panne| E[(AISuggestion<br/>FAILED)]
+    S --> H{Technicien}
+    H -->|Appliquer| A[Ticket mis à jour<br/>+ historique]
+    H -->|Rejeter| R[Ticket inchangé]
+```
+
+Garde-fous :
+
+- **Mode sans IA** : `AI_PROVIDER=none` masque l'assistant, tout le reste fonctionne.
+- **Panne du modèle** : délai maximal (`AI_TIMEOUT_SECONDS`), erreurs converties en suggestion `FAILED` avec un bouton « Réessayer ». Le panneau IA est chargé après la page (HTMX), donc un modèle lent ne retarde jamais l'affichage du ticket.
+- **Pas d'appel inutile** : une empreinte SHA-256 de l'entrée sert de cache ; le même ticket n'est pas renvoyé au modèle tant qu'il n'a pas changé. Proposition automatique uniquement pour un ticket non classé, une seule fois.
+- **Quota** : `AI_DAILY_CALL_LIMIT` appels par jour.
+- **Réponse non fiable par principe** : sortie structurée imposée au modèle (schéma JSON), puis revalidation côté serveur ; une catégorie inventée est refusée.
+- **Confidentialité** : modèle local (aucune donnée ne sort de la machine) ; le prompt remplace les noms par « Client » / « Technicien » ; les journaux contiennent des métadonnées (modèle, latence, jetons, statut), jamais le texte du ticket.
+- **Injection de prompt** : le texte du client est encadré par des balises `<ticket>` et présenté au modèle comme une donnée. Cela réduit le risque sans l'éliminer : c'est la validation humaine qui le neutralise.
+- **Tests** : aucun test n'appelle un vrai modèle (fournisseur simulé, `httpx.MockTransport` pour le client Ollama).
+
+### Utiliser le modèle local
+
+```bash
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+# dans .env : AI_PROVIDER=ollama
+python manage.py ai_warmup    # charge le modèle en mémoire avant une démo
+```
+
+Le premier chargement du modèle prend de 30 s à 1 min ; ensuite une classification répond en 3 à 4 s sur la machine de développement.
+
 ## Tests et qualité
 
 ```bash
@@ -107,4 +150,5 @@ Toute la configuration passe par des variables d'environnement (fichier `.env`, 
 | `DEBUG` | Mode développement |
 | `DATABASE_URL` | Connexion PostgreSQL |
 | `AI_PROVIDER` | `fake`, `ollama` ou `none` |
+| `AI_TIMEOUT_SECONDS`, `AI_DAILY_CALL_LIMIT` | Délai maximal d'un appel, nombre d'appels par jour |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Modèle local utilisé quand `AI_PROVIDER=ollama` |

@@ -72,3 +72,17 @@ class AISuggestion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_kind_display()} #{self.ticket_id} ({self.get_status_display()})"
+
+    CONFIDENCE_LABELS = {"LOW": _("faible"), "MEDIUM": _("moyenne"), "HIGH": _("élevée")}
+
+    @property
+    def priority_label(self) -> str:
+        from tickets.models import Ticket
+
+        code = self.payload.get("priority", "")
+        return Ticket.Priority[code].label if code in Ticket.Priority.names else code
+
+    @property
+    def confidence_label(self) -> str:
+        code = self.payload.get("confidence", "")
+        return self.CONFIDENCE_LABELS.get(code, code)

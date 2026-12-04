@@ -66,6 +66,14 @@
       {% if ticket.resolved_at %}<p><span class="text-slate-500">{% translate "Résolu le" %} :</span> {{ ticket.resolved_at|date:"d/m/Y H:i" }}</p>{% endif %}
     </section>
 
+    {% if perms_wf.use_ai %}
+    {# Loaded after the page: a slow or unavailable model never delays the ticket. #}
+    <section id="ai-panel" class="card p-5 text-sm text-slate-500"
+             hx-get="{% url 'ai:panel' ticket.pk %}" hx-trigger="load" hx-swap="outerHTML">
+      <p class="animate-pulse">{% translate "Chargement de l'assistant IA…" %}</p>
+    </section>
+    {% endif %}
+
     {% include "tickets/partials/history.html" %}
   </aside>
 </div>

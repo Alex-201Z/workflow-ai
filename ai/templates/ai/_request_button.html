@@ -1,0 +1,8 @@
+{% load i18n %}
+<form method="post" action="{% url url_name ticket.pk %}" hx-post="{% url url_name ticket.pk %}" hx-target="#ai-panel" hx-swap="outerHTML" hx-disabled-elt="find button">
+  {% csrf_token %}
+  <button class="btn-secondary">
+    {{ label }}
+    <span class="htmx-indicator animate-pulse text-xs text-slate-500">{% translate "analyse…" %}</span>
+  </button>
+</form>
