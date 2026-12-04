@@ -17,7 +17,7 @@ Application web de gestion des demandes clients et des interventions techniques,
 
 ## Installation
 
-Prérequis : Git, Docker Desktop, Python 3.12 (ou [uv](https://docs.astral.sh/uv/)). Ollama est optionnel.
+Prérequis : Git, Docker Desktop. Pour l'option B : Python 3.12 (ou [uv](https://docs.astral.sh/uv/)) et Node.js (compilation du CSS uniquement). Ollama est optionnel.
 
 ### Option A : tout dans Docker
 
@@ -38,9 +38,13 @@ docker compose up -d db       # PostgreSQL sur le port 5433
 python -m venv .venv          # ou : uv venv --python 3.12 .venv
 .venv\Scripts\activate        # Linux/macOS : source .venv/bin/activate
 pip install -r requirements-dev.txt
+npm ci && npm run build:css   # Tailwind -> static/css/app.css (npm run watch:css pendant le dev)
 python manage.py migrate
+python manage.py seed_demo
 python manage.py runserver
 ```
+
+Dans l'image Docker, le CSS est compilé dans une étape Node séparée : l'image finale ne contient pas Node.
 
 ## Données de démonstration
 

@@ -1,0 +1,35 @@
+{% load i18n ticket_tags %}
+<p class="mb-2 text-sm text-slate-500">{% blocktranslate count n=paginator.count %}{{ n }} ticket{% plural %}{{ n }} tickets{% endblocktranslate %}</p>
+<div class="card overflow-x-auto">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="px-4 py-3">#</th>
+        <th class="px-4 py-3">{% translate "Titre" %}</th>
+        {% if not user.is_client %}<th class="hidden px-4 py-3 sm:table-cell">{% translate "Client" %}</th>{% endif %}
+        <th class="px-4 py-3">{% translate "Statut" %}</th>
+        <th class="px-4 py-3">{% translate "Priorité" %}</th>
+        <th class="hidden px-4 py-3 md:table-cell">{% translate "Catégorie" %}</th>
+        <th class="hidden px-4 py-3 md:table-cell">{% translate "Technicien" %}</th>
+        <th class="hidden px-4 py-3 lg:table-cell">{% translate "Créé le" %}</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for ticket in object_list %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 text-slate-400">{{ ticket.pk }}</td>
+        <td class="px-4 py-3 font-medium"><a class="text-teal-800 hover:underline" href="{% url 'tickets:detail' ticket.pk %}">{{ ticket.title }}</a></td>
+        {% if not user.is_client %}<td class="hidden px-4 py-3 text-slate-600 sm:table-cell">{{ ticket.customer.name }}</td>{% endif %}
+        <td class="px-4 py-3">{% status_badge ticket %}</td>
+        <td class="px-4 py-3">{% priority_badge ticket %}</td>
+        <td class="hidden px-4 py-3 md:table-cell">{% if ticket.category %}{{ ticket.category.name }}{% else %}<span class="text-xs italic text-slate-400">{% translate "à classer" %}</span>{% endif %}</td>
+        <td class="hidden px-4 py-3 text-slate-600 md:table-cell">{{ ticket.assigned_to|default:"—" }}</td>
+        <td class="hidden px-4 py-3 text-slate-500 lg:table-cell">{{ ticket.created_at|date:"d/m/Y" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">{% translate "Aucun ticket ne correspond." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "includes/pagination.html" %}

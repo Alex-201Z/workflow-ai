@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if object %}{% translate "Modifier le client" %}{% else %}{% translate "Nouveau client" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <h1 class="mb-4 text-2xl font-semibold">{% if object %}{% translate "Modifier" %} {{ object.name }}{% else %}{% translate "Nouveau client" %}{% endif %}</h1>
+  <form method="post" class="card space-y-4 p-6">
+    {% csrf_token %}
+    {% for field in form %}{% include "includes/form_field.html" %}{% endfor %}
+    <div class="flex justify-end gap-2 pt-2">
+      <a href="{% if object %}{% url 'customers:detail' object.pk %}{% else %}{% url 'customers:list' %}{% endif %}" class="btn-secondary">{% translate "Annuler" %}</a>
+      <button type="submit" class="btn-primary">{% translate "Enregistrer" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

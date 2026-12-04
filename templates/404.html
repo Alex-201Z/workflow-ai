@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Page introuvable" %}{% endblock %}
+{% block content %}
+<div class="card mx-auto mt-10 max-w-lg p-8 text-center">
+  <p class="text-4xl font-semibold text-slate-300">404</p>
+  <h1 class="mt-2 text-lg font-semibold">{% translate "Cette page n'existe pas ou ne vous est pas accessible." %}</h1>
+  <a href="{% url 'home' %}" class="btn-secondary mt-6">{% translate "Retour à l'accueil" %}</a>
+</div>
+{% endblock %}

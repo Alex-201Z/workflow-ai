@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Clients" %}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">{% translate "Clients" %}</h1>
+  {% if perms_wf.manage_customers %}<a href="{% url 'customers:create' %}" class="btn-primary">+ {% translate "Nouveau client" %}</a>{% endif %}
+</div>
+
+<form method="get" class="mb-4 flex gap-2">
+  <input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate 'Rechercher un nom ou un e-mail' %}" class="form-input max-w-sm">
+  <button class="btn-secondary">{% translate "Rechercher" %}</button>
+</form>
+
+<div class="card overflow-x-auto">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="px-4 py-3">{% translate "Nom" %}</th>
+        <th class="px-4 py-3">{% translate "Contact" %}</th>
+        <th class="px-4 py-3 text-right">{% translate "Tickets ouverts" %}</th>
+        <th class="px-4 py-3 text-right">{% translate "Total" %}</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for customer in object_list %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-medium"><a class="text-teal-800 hover:underline" href="{% url 'customers:detail' customer.pk %}">{{ customer.name }}</a></td>
+        <td class="px-4 py-3 text-slate-600">{{ customer.contact_email }}<br><span class="text-xs">{{ customer.phone }}</span></td>
+        <td class="px-4 py-3 text-right">{{ customer.open_ticket_count }}</td>
+        <td class="px-4 py-3 text-right text-slate-500">{{ customer.ticket_count }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">{% translate "Aucun client." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

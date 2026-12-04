@@ -5,7 +5,11 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
 addopts = "--strict-markers -q"
 # WhiteNoise warns when collectstatic has not run; irrelevant in tests.
-filterwarnings = ["ignore:No directory at:UserWarning"]
+filterwarnings = [
+    "ignore:No directory at:UserWarning",
+    # Paginating an unordered queryset gives unstable pages: fail the test.
+    "error::django.core.paginator.UnorderedObjectListWarning",
+]
 
 [tool.ruff]
 line-length = 100

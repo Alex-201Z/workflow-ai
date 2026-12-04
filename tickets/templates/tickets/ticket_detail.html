@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load i18n ticket_tags %}
+{% block title %}#{{ ticket.pk }} {{ ticket.title }}{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <a href="{% url 'tickets:list' %}" class="text-sm text-slate-500 hover:underline">← {% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}</a>
+  <div class="mt-1 flex flex-wrap items-start gap-3">
+    <h1 class="text-2xl font-semibold"><span class="text-slate-400">#{{ ticket.pk }}</span> {{ ticket.title }}</h1>
+    <div class="flex gap-2 pt-1">{% status_badge ticket %} {% priority_badge ticket %}</div>
+    <div class="ml-auto flex gap-2">
+      {% if perms_wf.edit_ticket %}<a href="{% url 'tickets:update' ticket.pk %}" class="btn-secondary">{% translate "Modifier" %}</a>{% endif %}
+      {% if perms_wf.delete_ticket %}<a href="{% url 'tickets:delete' ticket.pk %}" class="btn-danger">{% translate "Supprimer" %}</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card p-5">
+      <h2 class="mb-2 font-semibold">{% translate "Description" %}</h2>
+      <p class="whitespace-pre-line text-sm text-slate-700">{{ ticket.description }}</p>
+      {% if ticket.tags.all %}
+      <div class="mt-3 flex flex-wrap gap-1">{% for tag in ticket.tags.all %}<span class="badge bg-slate-50 text-slate-600 ring-slate-200">{{ tag.name }}</span>{% endfor %}</div>
+      {% endif %}
+    </section>
+
+    <section class="card p-5">
+      <h2 class="mb-3 font-semibold">{% translate "Échanges" %}</h2>
+      <ul class="space-y-3">
+        {% for comment in comments %}
+        <li class="rounded-md p-3 text-sm {% if comment.is_internal %}bg-amber-50 ring-1 ring-amber-200{% else %}bg-slate-50{% endif %}">
+          <p class="mb-1 text-xs text-slate-500">
+            <span class="font-medium text-slate-700">{{ comment.author }}</span> · {{ comment.created_at|date:"d/m/Y H:i" }}
+            {% if comment.is_internal %}<span class="ml-1 font-medium text-amber-800">{% translate "note interne" %}</span>{% endif %}
+          </p>
+          <p class="whitespace-pre-line">{{ comment.body }}</p>
+        </li>
+        {% empty %}<li class="text-sm text-slate-500">{% translate "Aucun échange pour le moment." %}</li>{% endfor %}
+      </ul>
+    </section>
+
+    {% if interventions %}
+    <section class="card p-5">
+      <h2 class="mb-3 font-semibold">{% translate "Interventions" %}</h2>
+      <ul class="divide-y divide-slate-100 text-sm">
+        {% for intervention in interventions %}
+        <li class="py-2">
+          <p><span class="font-medium">{{ intervention.technician }}</span> · {{ intervention.get_status_display }}
+            {% if intervention.duration %}<span class="text-slate-500">· {{ intervention.duration }}</span>{% endif %}</p>
+          <p class="text-slate-600">{{ intervention.description }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="space-y-6">
+    <section class="card space-y-2 p-5 text-sm">
+      <h2 class="font-semibold">{% translate "Informations" %}</h2>
+      {% if not user.is_client %}
+      <p><span class="text-slate-500">{% translate "Client" %} :</span> <a class="text-teal-800 hover:underline" href="{% url 'customers:detail' ticket.customer_id %}">{{ ticket.customer.name }}</a></p>
+      {% endif %}
+      <p><span class="text-slate-500">{% translate "Demandeur" %} :</span> {{ ticket.created_by }}</p>
+      <p><span class="text-slate-500">{% translate "Catégorie" %} :</span> {{ ticket.category.name|default:_("à classer") }}</p>
+      <p><span class="text-slate-500">{% translate "Technicien" %} :</span> {{ ticket.assigned_to|default:"—" }}</p>
+      <p><span class="text-slate-500">{% translate "Créé le" %} :</span> {{ ticket.created_at|date:"d/m/Y H:i" }}</p>
+      {% if ticket.resolved_at %}<p><span class="text-slate-500">{% translate "Résolu le" %} :</span> {{ ticket.resolved_at|date:"d/m/Y H:i" }}</p>{% endif %}
+    </section>
+
+    <section class="card p-5">
+      <h2 class="mb-3 font-semibold">{% translate "Historique" %}</h2>
+      <ol class="relative space-y-3 border-l border-slate-200 pl-4 text-sm">
+        {% for event in events %}
+        <li>
+          <p class="text-slate-700">{% event_label event %}</p>
+          <p class="text-xs text-slate-400">{{ event.created_at|date:"d/m/Y H:i" }} · {{ event.actor|default:_("système") }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </aside>
+</div>
+{% endblock %}

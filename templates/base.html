@@ -1,0 +1,42 @@
+{% load static i18n %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}" class="h-full bg-slate-50">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WORKFLOW AI{% endblock %} · WORKFLOW AI</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+</head>
+{# Every HTMX request carries the CSRF token, so POSTs are protected too. #}
+<body class="h-full text-slate-800" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  {% if user.is_authenticated %}
+  <header class="bg-teal-900 text-white">
+    <nav class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      <a href="{% url 'home' %}" class="text-lg font-semibold tracking-tight">WORKFLOW <span class="text-teal-300">AI</span></a>
+      <div class="flex flex-wrap gap-4 text-sm">
+        <a href="{% url 'tickets:list' %}" class="hover:text-teal-200">{% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}</a>
+        {% if perms_wf.view_customers %}<a href="{% url 'customers:list' %}" class="hover:text-teal-200">{% translate "Clients" %}</a>{% endif %}
+        {% if user.is_superuser %}<a href="{% url 'admin:index' %}" class="hover:text-teal-200">{% translate "Administration" %}</a>{% endif %}
+      </div>
+      <div class="ml-auto flex items-center gap-3 text-sm">
+        <span>{{ user }} <span class="ml-1 rounded bg-teal-800 px-1.5 py-0.5 text-xs text-teal-100">{{ user.get_role_display }}</span></span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+          <button type="submit" class="rounded px-2 py-1 text-teal-100 hover:bg-teal-800">{% translate "Déconnexion" %}</button>
+        </form>
+      </div>
+    </nav>
+  </header>
+  {% endif %}
+
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    {% if messages %}
+    <div class="mb-4 space-y-2">
+      {% for message in messages %}
+      <div class="rounded-md px-4 py-3 text-sm {% if message.tags == 'error' %}bg-red-50 text-red-800 ring-1 ring-red-200{% else %}bg-teal-50 text-teal-900 ring-1 ring-teal-200{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

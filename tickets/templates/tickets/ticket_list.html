@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">{% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}</h1>
+  <a href="{% url 'tickets:create' %}" class="btn-primary">+ {% if user.is_client %}{% translate "Nouvelle demande" %}{% else %}{% translate "Nouveau ticket" %}{% endif %}</a>
+</div>
+
+{# HTMX: any change re-requests the list and swaps only #ticket-results; the URL is updated so filters survive a reload. #}
+<form method="get" class="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6"
+      hx-get="{% url 'tickets:list' %}" hx-target="#ticket-results" hx-push-url="true"
+      hx-trigger="change, input delay:300ms from:input[name=q]">
+  <div class="lg:col-span-2">{{ filter_form.q }}</div>
+  {{ filter_form.status }}
+  {{ filter_form.priority }}
+  {{ filter_form.category }}
+  {% if filter_form.assigned_to %}{{ filter_form.assigned_to }}{% endif %}
+  {% if filter_form.customer %}{{ filter_form.customer }}{% endif %}
+  <noscript><button class="btn-secondary">{% translate "Filtrer" %}</button></noscript>
+</form>
+
+<div id="ticket-results">
+  {% include "tickets/_ticket_results.html" %}
+</div>
+{% endblock %}

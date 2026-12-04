@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if page_obj.has_other_pages %}
+<nav class="mt-4 flex items-center justify-between text-sm text-slate-600">
+  <span>{% blocktranslate with n=page_obj.number total=page_obj.paginator.num_pages %}Page {{ n }} sur {{ total }}{% endblocktranslate %}</span>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}<a class="btn-secondary" href="?{{ querystring_without_page }}&page={{ page_obj.previous_page_number }}">{% translate "Précédente" %}</a>{% endif %}
+    {% if page_obj.has_next %}<a class="btn-secondary" href="?{{ querystring_without_page }}&page={{ page_obj.next_page_number }}">{% translate "Suivante" %}</a>{% endif %}
+  </div>
+</nav>
+{% endif %}

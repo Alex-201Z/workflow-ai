@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if ticket %}{% translate "Modifier le ticket" %}{% else %}{% translate "Nouvelle demande" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <h1 class="mb-4 text-2xl font-semibold">
+    {% if ticket %}{% translate "Modifier le ticket" %} <span class="text-slate-400">#{{ ticket.pk }}</span>
+    {% elif user.is_client %}{% translate "Nouvelle demande" %}{% else %}{% translate "Nouveau ticket" %}{% endif %}
+  </h1>
+  {% if user.is_client and not ticket %}
+  <p class="mb-4 text-sm text-slate-600">{% translate "Notre équipe classe et priorise votre demande, puis vous tient informé ici." %}</p>
+  {% endif %}
+  <form method="post" class="card space-y-4 p-6">
+    {% csrf_token %}
+    {% for field in form %}
+      {% if field.name == "tags" %}
+      <fieldset>
+        <legend class="form-label">{{ field.label }}</legend>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">{% for checkbox in field %}<label class="inline-flex items-center gap-1">{{ checkbox.tag }} {{ checkbox.choice_label }}</label>{% endfor %}</div>
+      </fieldset>
+      {% else %}
+        {% include "includes/form_field.html" %}
+      {% endif %}
+    {% endfor %}
+    <div class="flex justify-end gap-2 pt-2">
+      <a href="{% if ticket %}{% url 'tickets:detail' ticket.pk %}{% else %}{% url 'tickets:list' %}{% endif %}" class="btn-secondary">{% translate "Annuler" %}</a>
+      <button type="submit" class="btn-primary">{% translate "Enregistrer" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

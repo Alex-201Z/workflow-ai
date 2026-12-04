@@ -58,7 +58,7 @@ def test_client_users_are_reachable_from_their_customer():
     assert list(client_user.customer.users.all()) == [client_user]
 
 
-def test_home_page_responds(client):
+def test_home_page_requires_login(client):
     response = client.get("/")
-    assert response.status_code == 200
-    assert b"WORKFLOW AI" in response.content
+    assert response.status_code == 302
+    assert response.url.startswith("/accounts/login/")
