@@ -1,21 +1,62 @@
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from accounts.permissions import (
     PermissionRequiredMixin,
     can_delete_ticket,
     can_edit_ticket,
+    can_manage_interventions,
     can_see_internal_notes,
+    can_take_ticket,
 )
 from common.views import QuerystringMixin
 
 from . import services
-from .forms import ClientTicketForm, StaffTicketCreateForm, TicketFilterForm, TicketUpdateForm
-from .models import Ticket
+from .forms import (
+    ClientTicketForm,
+    CommentForm,
+    InterventionForm,
+    StaffTicketCreateForm,
+    TicketFilterForm,
+    TicketUpdateForm,
+)
+from .models import Intervention, Ticket
+
+
+def ticket_panels(request, ticket, *, comment_form=None, intervention_form=None) -> dict:
+    """Context shared by the detail page and the HTMX fragments that refresh it."""
+    user = request.user
+    comments = ticket.comments.select_related("author")
+    if not can_see_internal_notes(user):
+        comments = comments.filter(is_internal=False)
+    staff = can_manage_interventions(user)
+    if staff and intervention_form is None:
+        intervention_form = InterventionForm(
+            initial={"technician": user if can_take_ticket(user) else None}
+        )
+    return {
+        "ticket": ticket,
+        "comments": comments,
+        "interventions": ticket.interventions.select_related("technician"),
+        "events": ticket.events.select_related("actor"),
+        "comment_form": comment_form or CommentForm(user=user),
+        "intervention_form": intervention_form if staff else None,
+        "can_comment": ticket.status != Ticket.Status.CLOSED,
+        "transitions": [
+            (status, Ticket.Status(status).label)
+            for status in services.allowed_transitions(ticket, user)
+        ],
+    }
+
+
+def is_htmx(request) -> bool:
+    return bool(request.headers.get("HX-Request"))
 
 
 class VisibleTicketMixin:
@@ -73,13 +114,7 @@ class TicketDetailView(VisibleTicketMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        ticket = self.object
-        comments = ticket.comments.select_related("author")
-        if not can_see_internal_notes(self.request.user):
-            comments = comments.filter(is_internal=False)
-        context["comments"] = comments
-        context["interventions"] = ticket.interventions.select_related("technician")
-        context["events"] = ticket.events.select_related("actor")
+        context.update(ticket_panels(self.request, self.object))
         return context
 
 
@@ -137,3 +172,97 @@ class TicketDeleteView(PermissionRequiredMixin, VisibleTicketMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, _("Ticket #%(id)s supprimé.") % {"id": self.object.pk})
         return super().form_valid(form)
+
+
+# --- Workflow actions ---------------------------------------------------------
+# Small function-based views: one POST, one service call, then either a
+# redirect (classic form, Post/Redirect/Get) or an HTML fragment (HTMX).
+
+
+def _visible_ticket(request, pk) -> Ticket:
+    return get_object_or_404(Ticket.objects.visible_to(request.user), pk=pk)
+
+
+@require_POST
+def change_status(request, pk):
+    ticket = _visible_ticket(request, pk)
+    try:
+        ticket = services.change_status(ticket, request.POST.get("status", ""), actor=request.user)
+    except services.InvalidTransition as error:
+        messages.error(request, error.message)
+    else:
+        messages.success(request, _("Statut : %(s)s.") % {"s": ticket.get_status_display()})
+    return redirect("tickets:detail", pk=pk)
+
+
+@require_POST
+def take_ticket(request, pk):
+    if not can_take_ticket(request.user):
+        raise PermissionDenied
+    ticket = _visible_ticket(request, pk)
+    try:
+        services.take_ticket(ticket, technician=request.user)
+    except services.InvalidTransition as error:
+        messages.error(request, error.message)
+    else:
+        messages.success(request, _("Vous avez pris en charge ce ticket."))
+    return redirect("tickets:detail", pk=pk)
+
+
+@require_POST
+def add_comment(request, pk):
+    ticket = _visible_ticket(request, pk)
+    form = CommentForm(request.POST, user=request.user)
+    if form.is_valid():
+        try:
+            services.add_comment(
+                ticket,
+                author=request.user,
+                body=form.cleaned_data["body"],
+                is_internal=form.cleaned_data.get("is_internal", False),
+            )
+        except services.InvalidTransition as error:
+            form.add_error(None, error)
+        else:
+            form = None  # success: show an empty form
+            ticket.refresh_from_db()  # the status may have changed
+    if not is_htmx(request):
+        if form is not None:
+            messages.error(request, _("Le commentaire n'a pas pu être ajouté."))
+        return redirect("tickets:detail", pk=pk)
+    context = ticket_panels(request, ticket, comment_form=form)
+    return render(request, "tickets/partials/comments_response.html", context)
+
+
+@require_POST
+def add_intervention(request, pk):
+    if not can_manage_interventions(request.user):
+        raise PermissionDenied
+    ticket = _visible_ticket(request, pk)
+    form = InterventionForm(request.POST)
+    if form.is_valid():
+        data = dict(form.cleaned_data)
+        services.add_intervention(
+            ticket, technician=data.pop("technician"), author=request.user, **data
+        )
+        form = None
+    if not is_htmx(request):
+        if form is not None:
+            messages.error(request, _("L'intervention n'a pas pu être enregistrée."))
+        return redirect("tickets:detail", pk=pk)
+    context = ticket_panels(request, ticket, intervention_form=form)
+    return render(request, "tickets/partials/interventions_response.html", context)
+
+
+@require_POST
+def complete_intervention(request, pk):
+    if not can_manage_interventions(request.user):
+        raise PermissionDenied
+    intervention = get_object_or_404(
+        Intervention.objects.filter(ticket__in=Ticket.objects.visible_to(request.user)), pk=pk
+    )
+    services.complete_intervention(intervention, actor=request.user)
+    if not is_htmx(request):
+        return redirect("tickets:detail", pk=intervention.ticket_id)
+    context = ticket_panels(request, intervention.ticket)
+    return render(request, "tickets/partials/interventions_response.html", context)

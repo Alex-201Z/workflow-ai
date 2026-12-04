@@ -6,7 +6,7 @@ from accounts.models import User
 from common.forms import StyledFormMixin
 from customers.models import Customer
 
-from .models import Category, Ticket
+from .models import Category, Comment, Intervention, Ticket
 
 
 def technicians():
@@ -59,6 +59,53 @@ class TicketUpdateForm(StyledFormMixin, forms.ModelForm):
         # this rule (it would need to read the user table), so the form does.
         self.fields["assigned_to"].queryset = technicians()
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
+
+
+class CommentForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["body", "is_internal"]
+        widgets = {
+            "body": forms.Textarea(
+                attrs={
+                    "rows": 3,
+                    "aria-label": _("Votre message"),
+                    "placeholder": _("Votre message…"),
+                }
+            )
+        }
+        labels = {"body": _("Votre message")}
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user.is_client:
+            del self.fields["is_internal"]  # the service also forces it to False
+
+
+class DateTimeLocalInput(forms.DateTimeInput):
+    input_type = "datetime-local"
+
+    def __init__(self, **kwargs):
+        super().__init__(format="%Y-%m-%dT%H:%M", **kwargs)
+
+
+class InterventionForm(StyledFormMixin, forms.ModelForm):
+    """ModelForm validation also runs the model's CHECK constraints in Python
+    (Model.validate_constraints), so 'end before start' is reported in the
+    form instead of failing in PostgreSQL."""
+
+    class Meta:
+        model = Intervention
+        fields = ["technician", "description", "status", "started_at", "ended_at"]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 2}),
+            "started_at": DateTimeLocalInput(),
+            "ended_at": DateTimeLocalInput(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["technician"].queryset = technicians()
 
 
 class TicketFilterForm(forms.Form):

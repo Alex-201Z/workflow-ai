@@ -1,0 +1,38 @@
+{% load i18n %}
+<section id="interventions-panel" class="card p-5">
+  <h2 class="mb-3 font-semibold">{% translate "Interventions" %}</h2>
+  <ul class="divide-y divide-slate-100 text-sm">
+    {% for intervention in interventions %}
+    <li class="flex flex-wrap items-start gap-2 py-2">
+      <div class="min-w-0 flex-1">
+        <p><span class="font-medium">{{ intervention.technician }}</span> · {{ intervention.get_status_display }}
+          {% if intervention.started_at %}<span class="text-slate-500">· {{ intervention.started_at|date:"d/m H:i" }}{% if intervention.ended_at %} → {{ intervention.ended_at|date:"H:i" }}{% endif %}</span>{% endif %}
+        </p>
+        <p class="text-slate-600">{{ intervention.description }}</p>
+      </div>
+      {% if intervention_form and intervention.status != "DONE" %}
+      <form method="post" action="{% url 'tickets:complete_intervention' intervention.pk %}"
+            hx-post="{% url 'tickets:complete_intervention' intervention.pk %}" hx-target="#interventions-panel" hx-swap="outerHTML">
+        {% csrf_token %}<button class="btn-secondary">{% translate "Terminer" %}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% empty %}<li class="py-2 text-slate-500">{% translate "Aucune intervention." %}</li>{% endfor %}
+  </ul>
+
+  {% if intervention_form %}
+  <details class="mt-4" {% if intervention_form.errors %}open{% endif %}>
+    <summary class="cursor-pointer text-sm font-medium text-teal-800">+ {% translate "Ajouter une intervention" %}</summary>
+    <form method="post" action="{% url 'tickets:add_intervention' ticket.pk %}" class="mt-3 grid gap-3 sm:grid-cols-2"
+          hx-post="{% url 'tickets:add_intervention' ticket.pk %}" hx-target="#interventions-panel" hx-swap="outerHTML"
+          hx-disabled-elt="find button">
+      {% csrf_token %}
+      {% for error in intervention_form.non_field_errors %}<p class="text-sm text-red-700 sm:col-span-2">{{ error }}</p>{% endfor %}
+      {% for field in intervention_form %}
+        <div class="{% if field.name == 'description' %}sm:col-span-2{% endif %}">{% include "includes/form_field.html" %}</div>
+      {% endfor %}
+      <div class="sm:col-span-2 flex justify-end"><button class="btn-primary">{% translate "Enregistrer l'intervention" %}</button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>

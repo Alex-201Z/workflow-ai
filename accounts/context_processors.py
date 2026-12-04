@@ -11,5 +11,7 @@ def user_permissions(request):
             "edit_ticket": permissions.can_edit_ticket(user),
             "delete_ticket": permissions.can_delete_ticket(user),
             "see_internal_notes": permissions.can_see_internal_notes(user),
+            "manage_interventions": permissions.can_manage_interventions(user),
+            "take_ticket": permissions.can_take_ticket(user),
         }
     }

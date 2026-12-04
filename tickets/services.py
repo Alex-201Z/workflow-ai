@@ -5,9 +5,39 @@ functions. Each function runs in a transaction, so a ticket change and its
 history line are saved together or not at all.
 """
 
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
 
-from .models import Ticket, TicketEvent
+from .models import Comment, Intervention, Ticket, TicketEvent
+
+Status = Ticket.Status
+
+# --- Status workflow (a small state machine) --------------------------------
+# For each status, the statuses the support team may move a ticket to.
+STAFF_TRANSITIONS = {
+    Status.NEW: {Status.IN_PROGRESS, Status.PENDING, Status.CLOSED},
+    Status.PENDING: {Status.IN_PROGRESS, Status.RESOLVED, Status.CLOSED},
+    Status.IN_PROGRESS: {Status.PENDING, Status.RESOLVED},
+    Status.RESOLVED: {Status.CLOSED, Status.IN_PROGRESS},  # IN_PROGRESS = reopen
+    Status.CLOSED: set(),  # final state
+}
+# A client may only confirm a resolution or say the problem is still there.
+CLIENT_TRANSITIONS = {
+    Status.RESOLVED: {Status.CLOSED, Status.IN_PROGRESS},
+}
+
+
+class InvalidTransition(ValidationError):
+    pass
+
+
+def allowed_transitions(ticket: Ticket, user) -> list[str]:
+    table = CLIENT_TRANSITIONS if user.is_client else STAFF_TRANSITIONS
+    allowed = table.get(ticket.status, set())
+    # Keep the business order of the Status enum for display.
+    return [status for status in Status.values if status in allowed]
 
 
 @transaction.atomic
@@ -78,3 +108,116 @@ def update_ticket(ticket: Ticket, *, actor, data: dict) -> list[TicketEvent]:
 
     TicketEvent.objects.bulk_create(events)  # one INSERT for all history lines
     return events
+
+
+def _locked(ticket: Ticket) -> Ticket:
+    """Re-read the ticket with SELECT ... FOR UPDATE.
+
+    Two technicians clicking at the same time are served one after the
+    other, and each decision is taken on the status really stored in the
+    database, not on what the page displayed a minute ago.
+    """
+    return Ticket.objects.select_for_update().get(pk=ticket.pk)
+
+
+def _set_status(ticket: Ticket, new_status: str, actor) -> None:
+    TicketEvent.objects.create(
+        ticket=ticket,
+        actor=actor,
+        event_type=TicketEvent.Type.STATUS_CHANGED,
+        old_value=ticket.status,
+        new_value=new_status,
+    )
+    if new_status in (Status.RESOLVED, Status.CLOSED):
+        ticket.resolved_at = ticket.resolved_at or timezone.now()
+    else:
+        ticket.resolved_at = None  # reopened: the previous resolution no longer holds
+    ticket.status = new_status
+    ticket.save(update_fields=["status", "resolved_at", "updated_at"])
+
+
+@transaction.atomic
+def change_status(ticket: Ticket, new_status: str, *, actor) -> Ticket:
+    if new_status not in Status.values:
+        raise InvalidTransition(_("Statut inconnu."))
+    ticket = _locked(ticket)
+    if new_status not in allowed_transitions(ticket, actor):
+        raise InvalidTransition(
+            _("Passage de « %(old)s » à « %(new)s » non autorisé.")
+            % {"old": ticket.get_status_display(), "new": Status(new_status).label}
+        )
+    _set_status(ticket, new_status, actor)
+    return ticket
+
+
+@transaction.atomic
+def take_ticket(ticket: Ticket, *, technician) -> Ticket:
+    """'Prendre en charge': assign the ticket to me and start working on it."""
+    if not technician.is_staff_member:
+        raise PermissionDenied
+    ticket = _locked(ticket)
+    if not ticket.is_open:
+        raise InvalidTransition(_("Ce ticket est déjà résolu ou fermé."))
+    if ticket.assigned_to_id != technician.pk:
+        TicketEvent.objects.create(
+            ticket=ticket,
+            actor=technician,
+            event_type=TicketEvent.Type.ASSIGNED,
+            old_value=str(ticket.assigned_to or ""),
+            new_value=str(technician),
+        )
+        ticket.assigned_to = technician
+        ticket.save(update_fields=["assigned_to", "updated_at"])
+    if ticket.status != Status.IN_PROGRESS:
+        _set_status(ticket, Status.IN_PROGRESS, technician)
+    return ticket
+
+
+# --- Comments and interventions --------------------------------------------
+
+
+@transaction.atomic
+def add_comment(ticket: Ticket, *, author, body: str, is_internal: bool = False) -> Comment:
+    ticket = _locked(ticket)
+    if ticket.status == Status.CLOSED:
+        raise InvalidTransition(_("Ce ticket est fermé : il n'accepte plus de commentaires."))
+    if author.is_client:
+        is_internal = False  # never trusted from the request
+    comment = Comment.objects.create(
+        ticket=ticket, author=author, body=body, is_internal=is_internal
+    )
+    if not is_internal:
+        # Internal notes leave no trace in the history the client can read.
+        TicketEvent.objects.create(
+            ticket=ticket, actor=author, event_type=TicketEvent.Type.COMMENTED
+        )
+    if author.is_client and ticket.status == Status.PENDING:
+        # "En attente" means waiting for the client: their answer resumes the work.
+        _set_status(ticket, Status.IN_PROGRESS, author)
+    return comment
+
+
+@transaction.atomic
+def add_intervention(ticket: Ticket, *, technician, author, **fields) -> Intervention:
+    ticket = _locked(ticket)
+    intervention = Intervention.objects.create(ticket=ticket, technician=technician, **fields)
+    TicketEvent.objects.create(
+        ticket=ticket,
+        actor=author,
+        event_type=TicketEvent.Type.INTERVENTION_ADDED,
+        new_value=str(technician),
+    )
+    return intervention
+
+
+@transaction.atomic
+def complete_intervention(intervention: Intervention, *, actor) -> Intervention:
+    intervention = Intervention.objects.select_for_update().get(pk=intervention.pk)
+    if intervention.status == Intervention.Status.DONE:
+        return intervention
+    now = timezone.now()
+    intervention.started_at = intervention.started_at or now
+    intervention.ended_at = max(now, intervention.started_at)
+    intervention.status = Intervention.Status.DONE
+    intervention.save(update_fields=["status", "started_at", "ended_at", "updated_at"])
+    return intervention

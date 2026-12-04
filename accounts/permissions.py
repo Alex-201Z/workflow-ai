@@ -40,6 +40,14 @@ def can_see_internal_notes(user) -> bool:
     return user.is_authenticated and user.role in STAFF_ROLES
 
 
+def can_manage_interventions(user) -> bool:
+    return user.is_authenticated and user.role in STAFF_ROLES
+
+
+def can_take_ticket(user) -> bool:
+    return user.is_authenticated and user.role == TECHNICIAN
+
+
 class PermissionRequiredMixin(AccessMixin):
     """Class-based view guard: set `permission` to one of the functions above.
 

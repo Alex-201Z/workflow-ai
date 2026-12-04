@@ -1,0 +1,13 @@
+{% load i18n ticket_tags %}
+{# With oob=True, HTMX replaces the existing #history-panel wherever it is in the page ("out of band" swap). #}
+<section id="history-panel" class="card p-5" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <h2 class="mb-3 font-semibold">{% translate "Historique" %}</h2>
+  <ol class="relative space-y-3 border-l border-slate-200 pl-4 text-sm">
+    {% for event in events %}
+    <li>
+      <p class="text-slate-700">{% event_label event %}</p>
+      <p class="text-xs text-slate-400">{{ event.created_at|date:"d/m/Y H:i" }} · {{ event.actor|default:_("système") }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>

@@ -1,0 +1,2 @@
+{% load ticket_tags %}
+<div id="ticket-status" class="flex gap-2 pt-1" {% if oob %}hx-swap-oob="true"{% endif %}>{% status_badge ticket %} {% priority_badge ticket %}</div>

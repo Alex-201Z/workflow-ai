@@ -1,0 +1,35 @@
+{% load i18n %}
+<section id="comments-panel" class="card p-5">
+  <h2 class="mb-3 font-semibold">{% translate "Échanges" %}</h2>
+  <ul class="space-y-3">
+    {% for comment in comments %}
+    <li class="rounded-md p-3 text-sm {% if comment.is_internal %}bg-amber-50 ring-1 ring-amber-200{% else %}bg-slate-50{% endif %}">
+      <p class="mb-1 text-xs text-slate-500">
+        <span class="font-medium text-slate-700">{{ comment.author }}</span> · {{ comment.created_at|date:"d/m/Y H:i" }}
+        {% if comment.is_internal %}<span class="ml-1 font-medium text-amber-800">{% translate "note interne" %}</span>{% endif %}
+      </p>
+      <p class="whitespace-pre-line">{{ comment.body }}</p>
+    </li>
+    {% empty %}<li class="text-sm text-slate-500">{% translate "Aucun échange pour le moment." %}</li>{% endfor %}
+  </ul>
+
+  {% if can_comment %}
+  {# HTMX posts the form and swaps this whole panel with the server's answer. #}
+  <form method="post" action="{% url 'tickets:add_comment' ticket.pk %}" class="mt-4 space-y-2"
+        hx-post="{% url 'tickets:add_comment' ticket.pk %}" hx-target="#comments-panel" hx-swap="outerHTML"
+        hx-disabled-elt="find button">
+    {% csrf_token %}
+    {% for error in comment_form.non_field_errors %}<p class="text-sm text-red-700">{{ error }}</p>{% endfor %}
+    {{ comment_form.body }}
+    {% for error in comment_form.body.errors %}<p class="text-xs text-red-700">{{ error }}</p>{% endfor %}
+    <div class="flex items-center justify-between gap-2">
+      {% if comment_form.is_internal %}
+      <label class="inline-flex items-center gap-2 text-sm text-amber-800">{{ comment_form.is_internal }} {% translate "Note interne (invisible pour le client)" %}</label>
+      {% else %}<span></span>{% endif %}
+      <button type="submit" class="btn-primary">{% translate "Envoyer" %}</button>
+    </div>
+  </form>
+  {% else %}
+  <p class="mt-4 text-sm text-slate-500">{% translate "Ce ticket est fermé." %}</p>
+  {% endif %}
+</section>

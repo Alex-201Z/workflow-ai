@@ -1,17 +1,42 @@
 {% extends "base.html" %}
-{% load i18n ticket_tags %}
+{% load i18n %}
 {% block title %}#{{ ticket.pk }} {{ ticket.title }}{% endblock %}
 {% block content %}
 <div class="mb-4">
   <a href="{% url 'tickets:list' %}" class="text-sm text-slate-500 hover:underline">← {% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}</a>
   <div class="mt-1 flex flex-wrap items-start gap-3">
     <h1 class="text-2xl font-semibold"><span class="text-slate-400">#{{ ticket.pk }}</span> {{ ticket.title }}</h1>
-    <div class="flex gap-2 pt-1">{% status_badge ticket %} {% priority_badge ticket %}</div>
+    {% include "tickets/partials/status.html" %}
     <div class="ml-auto flex gap-2">
       {% if perms_wf.edit_ticket %}<a href="{% url 'tickets:update' ticket.pk %}" class="btn-secondary">{% translate "Modifier" %}</a>{% endif %}
       {% if perms_wf.delete_ticket %}<a href="{% url 'tickets:delete' ticket.pk %}" class="btn-danger">{% translate "Supprimer" %}</a>{% endif %}
     </div>
   </div>
+
+  {# Workflow: only the transitions allowed for this user and this status are offered. #}
+  {% if transitions or perms_wf.take_ticket and ticket.is_open and ticket.assigned_to_id != user.pk %}
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    {% if perms_wf.take_ticket and ticket.is_open and ticket.assigned_to_id != user.pk %}
+    <form method="post" action="{% url 'tickets:take' ticket.pk %}">{% csrf_token %}
+      <button class="btn-primary">{% translate "Prendre en charge" %}</button>
+    </form>
+    {% endif %}
+    {% if transitions %}
+    <span class="text-sm text-slate-500">{% if user.is_client %}{% translate "Votre problème est-il réglé ?" %}{% else %}{% translate "Passer à :" %}{% endif %}</span>
+    {% for code, label in transitions %}
+    <form method="post" action="{% url 'tickets:change_status' ticket.pk %}">{% csrf_token %}
+      <input type="hidden" name="status" value="{{ code }}">
+      <button class="btn-secondary">
+        {% if user.is_client and code == "CLOSED" %}{% translate "Oui, clôturer" %}
+        {% elif user.is_client %}{% translate "Non, toujours en panne" %}
+        {% elif code == "IN_PROGRESS" and ticket.status == "RESOLVED" %}{% translate "Rouvrir" %}
+        {% else %}{{ label }}{% endif %}
+      </button>
+    </form>
+    {% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
 
 <div class="grid gap-6 lg:grid-cols-3">
@@ -24,35 +49,8 @@
       {% endif %}
     </section>
 
-    <section class="card p-5">
-      <h2 class="mb-3 font-semibold">{% translate "Échanges" %}</h2>
-      <ul class="space-y-3">
-        {% for comment in comments %}
-        <li class="rounded-md p-3 text-sm {% if comment.is_internal %}bg-amber-50 ring-1 ring-amber-200{% else %}bg-slate-50{% endif %}">
-          <p class="mb-1 text-xs text-slate-500">
-            <span class="font-medium text-slate-700">{{ comment.author }}</span> · {{ comment.created_at|date:"d/m/Y H:i" }}
-            {% if comment.is_internal %}<span class="ml-1 font-medium text-amber-800">{% translate "note interne" %}</span>{% endif %}
-          </p>
-          <p class="whitespace-pre-line">{{ comment.body }}</p>
-        </li>
-        {% empty %}<li class="text-sm text-slate-500">{% translate "Aucun échange pour le moment." %}</li>{% endfor %}
-      </ul>
-    </section>
-
-    {% if interventions %}
-    <section class="card p-5">
-      <h2 class="mb-3 font-semibold">{% translate "Interventions" %}</h2>
-      <ul class="divide-y divide-slate-100 text-sm">
-        {% for intervention in interventions %}
-        <li class="py-2">
-          <p><span class="font-medium">{{ intervention.technician }}</span> · {{ intervention.get_status_display }}
-            {% if intervention.duration %}<span class="text-slate-500">· {{ intervention.duration }}</span>{% endif %}</p>
-          <p class="text-slate-600">{{ intervention.description }}</p>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
+    {% include "tickets/partials/comments.html" %}
+    {% include "tickets/partials/interventions.html" %}
   </div>
 
   <aside class="space-y-6">
@@ -68,17 +66,7 @@
       {% if ticket.resolved_at %}<p><span class="text-slate-500">{% translate "Résolu le" %} :</span> {{ ticket.resolved_at|date:"d/m/Y H:i" }}</p>{% endif %}
     </section>
 
-    <section class="card p-5">
-      <h2 class="mb-3 font-semibold">{% translate "Historique" %}</h2>
-      <ol class="relative space-y-3 border-l border-slate-200 pl-4 text-sm">
-        {% for event in events %}
-        <li>
-          <p class="text-slate-700">{% event_label event %}</p>
-          <p class="text-xs text-slate-400">{{ event.created_at|date:"d/m/Y H:i" }} · {{ event.actor|default:_("système") }}</p>
-        </li>
-        {% endfor %}
-      </ol>
-    </section>
+    {% include "tickets/partials/history.html" %}
   </aside>
 </div>
 {% endblock %}
