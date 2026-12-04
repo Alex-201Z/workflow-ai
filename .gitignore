@@ -23,3 +23,7 @@ media/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Front-end build
+node_modules/
+static/css/app.css

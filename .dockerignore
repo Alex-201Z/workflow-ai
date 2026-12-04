@@ -8,3 +8,5 @@ __pycache__
 .coverage
 htmlcov
 staticfiles
+node_modules
+static/css/app.css

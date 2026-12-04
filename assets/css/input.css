@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* Tailwind v4 scans the project for class names; templates live here. */
+@source "../../templates";
+@source "../../*/templates";
+@source "../../*/templatetags";
+
+/* Reusable classes, so templates stay readable. In Tailwind v4 a class must be
+   declared with @utility to be usable inside another @apply. */
+@utility btn {
+  @apply inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+}
+@utility btn-primary {
+  @apply btn bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-teal-600;
+}
+@utility btn-secondary {
+  @apply btn bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus-visible:ring-slate-400;
+}
+@utility btn-danger {
+  @apply btn bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500;
+}
+@utility card {
+  @apply rounded-lg bg-white shadow-sm ring-1 ring-slate-200;
+}
+@utility form-input {
+  @apply block w-full rounded-md border-0 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-teal-600;
+}
+@utility form-label {
+  @apply mb-1 block text-sm font-medium text-slate-700;
+}
+@utility badge {
+  @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset;
+}
