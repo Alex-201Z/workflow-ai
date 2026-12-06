@@ -197,9 +197,15 @@ def add_comment(ticket: Ticket, *, author, body: str, is_internal: bool = False)
     return comment
 
 
+def _ensure_not_closed(ticket: Ticket) -> None:
+    if ticket.status == Status.CLOSED:
+        raise InvalidTransition(_("Ce ticket est fermé : il n'accepte plus de modification."))
+
+
 @transaction.atomic
 def add_intervention(ticket: Ticket, *, technician, author, **fields) -> Intervention:
     ticket = _locked(ticket)
+    _ensure_not_closed(ticket)  # a closed ticket is read-only, as for comments
     intervention = Intervention.objects.create(ticket=ticket, technician=technician, **fields)
     TicketEvent.objects.create(
         ticket=ticket,
@@ -212,12 +218,15 @@ def add_intervention(ticket: Ticket, *, technician, author, **fields) -> Interve
 
 @transaction.atomic
 def complete_intervention(intervention: Intervention, *, actor) -> Intervention:
+    # Same lock order as everywhere else: the ticket first, then the row.
+    _ensure_not_closed(_locked(intervention.ticket))
     intervention = Intervention.objects.select_for_update().get(pk=intervention.pk)
     if intervention.status == Intervention.Status.DONE:
         return intervention
     now = timezone.now()
     intervention.started_at = intervention.started_at or now
-    intervention.ended_at = max(now, intervention.started_at)
+    # Keep the end time the technician entered; only fill it when missing.
+    intervention.ended_at = intervention.ended_at or max(now, intervention.started_at)
     intervention.status = Intervention.Status.DONE
     intervention.save(update_fields=["status", "started_at", "ended_at", "updated_at"])
     return intervention

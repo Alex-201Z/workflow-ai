@@ -35,7 +35,8 @@ def ticket_panels(request, ticket, *, comment_form=None, intervention_form=None)
     comments = ticket.comments.select_related("author")
     if not can_see_internal_notes(user):
         comments = comments.filter(is_internal=False)
-    staff = can_manage_interventions(user)
+    # A closed ticket is read-only: no intervention form, no "Terminer" button.
+    staff = can_manage_interventions(user) and ticket.status != Ticket.Status.CLOSED
     if staff and intervention_form is None:
         intervention_form = InterventionForm(
             initial={"technician": user if can_take_ticket(user) else None}
@@ -242,10 +243,14 @@ def add_intervention(request, pk):
     form = InterventionForm(request.POST)
     if form.is_valid():
         data = dict(form.cleaned_data)
-        services.add_intervention(
-            ticket, technician=data.pop("technician"), author=request.user, **data
-        )
-        form = None
+        try:
+            services.add_intervention(
+                ticket, technician=data.pop("technician"), author=request.user, **data
+            )
+        except services.InvalidTransition as error:
+            form.add_error(None, error)
+        else:
+            form = None
     if not is_htmx(request):
         if form is not None:
             messages.error(request, _("L'intervention n'a pas pu être enregistrée."))
@@ -261,7 +266,10 @@ def complete_intervention(request, pk):
     intervention = get_object_or_404(
         Intervention.objects.filter(ticket__in=Ticket.objects.visible_to(request.user)), pk=pk
     )
-    services.complete_intervention(intervention, actor=request.user)
+    try:
+        services.complete_intervention(intervention, actor=request.user)
+    except services.InvalidTransition as error:
+        messages.error(request, error.message)
     if not is_htmx(request):
         return redirect("tickets:detail", pk=intervention.ticket_id)
     context = ticket_panels(request, intervention.ticket)

@@ -17,12 +17,12 @@
     <tbody class="divide-y divide-slate-100">
       {% for ticket in object_list %}
       <tr class="hover:bg-slate-50">
-        <td class="px-4 py-3 text-slate-400">{{ ticket.pk }}</td>
-        <td class="px-4 py-3 font-medium"><a class="text-teal-800 hover:underline" href="{% url 'tickets:detail' ticket.pk %}">{{ ticket.title }}</a></td>
+        <td class="px-4 py-3 text-slate-500">{{ ticket.pk }}</td>
+        <td class="px-4 py-3 font-medium wrap-anywhere"><a class="text-teal-800 hover:underline" href="{% url 'tickets:detail' ticket.pk %}">{{ ticket.title }}</a></td>
         {% if not user.is_client %}<td class="hidden px-4 py-3 text-slate-600 sm:table-cell">{{ ticket.customer.name }}</td>{% endif %}
         <td class="px-4 py-3">{% status_badge ticket %}</td>
         <td class="px-4 py-3">{% priority_badge ticket %}</td>
-        <td class="hidden px-4 py-3 md:table-cell">{% if ticket.category %}{{ ticket.category.name }}{% else %}<span class="text-xs italic text-slate-400">{% translate "à classer" %}</span>{% endif %}</td>
+        <td class="hidden px-4 py-3 md:table-cell">{% if ticket.category %}{{ ticket.category.name }}{% else %}<span class="text-xs italic text-slate-500">{% translate "à classer" %}</span>{% endif %}</td>
         <td class="hidden px-4 py-3 text-slate-600 md:table-cell">{{ ticket.assigned_to|default:"—" }}</td>
         <td class="hidden px-4 py-3 text-slate-500 lg:table-cell">{{ ticket.created_at|date:"d/m/Y" }}</td>
       </tr>

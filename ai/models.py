@@ -74,6 +74,16 @@ class AISuggestion(models.Model):
         return f"{self.get_kind_display()} #{self.ticket_id} ({self.get_status_display()})"
 
     CONFIDENCE_LABELS = {"LOW": _("faible"), "MEDIUM": _("moyenne"), "HIGH": _("élevée")}
+    ERROR_LABELS = {
+        "timeout": _("le modèle a mis trop de temps à répondre"),
+        "unavailable": _("le modèle est injoignable"),
+        "bad_response": _("réponse illisible"),
+        "invalid_output": _("réponse non conforme au format attendu"),
+    }
+
+    @property
+    def error_label(self) -> str:
+        return self.ERROR_LABELS.get(self.error_code, _("erreur du fournisseur"))
 
     @property
     def priority_label(self) -> str:

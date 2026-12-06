@@ -6,7 +6,7 @@
     {% for event in events %}
     <li>
       <p class="text-slate-700">{% event_label event %}</p>
-      <p class="text-xs text-slate-400">{{ event.created_at|date:"d/m/Y H:i" }} · {{ event.actor|default:_("système") }}</p>
+      <p class="text-xs text-slate-500">{{ event.created_at|date:"d/m/Y H:i" }} · {{ event.actor|default:_("système") }}</p>
     </li>
     {% endfor %}
   </ol>

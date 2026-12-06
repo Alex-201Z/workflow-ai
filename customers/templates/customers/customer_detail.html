@@ -28,7 +28,7 @@
     <ul class="divide-y divide-slate-100 text-sm">
       {% for ticket in tickets %}
       <li class="flex flex-wrap items-center gap-2 py-2">
-        <a class="font-medium text-teal-800 hover:underline" href="{% url 'tickets:detail' ticket.pk %}">#{{ ticket.pk }} {{ ticket.title }}</a>
+        <a class="font-medium text-teal-800 wrap-anywhere hover:underline" href="{% url 'tickets:detail' ticket.pk %}">#{{ ticket.pk }} {{ ticket.title }}</a>
         <span class="ml-auto flex gap-2">{% status_badge ticket %} {% priority_badge ticket %}</span>
       </li>
       {% empty %}<li class="py-2 text-slate-500">{% translate "Aucun ticket." %}</li>{% endfor %}
@@ -40,10 +40,10 @@
     <ul class="space-y-2 text-sm">
       {% for event in events %}
       <li class="flex flex-wrap gap-x-2 text-slate-600">
-        <span class="text-slate-400">{{ event.created_at|date:"d/m/Y H:i" }}</span>
+        <span class="text-slate-500">{{ event.created_at|date:"d/m/Y H:i" }}</span>
         <a class="text-teal-800 hover:underline" href="{% url 'tickets:detail' event.ticket_id %}">#{{ event.ticket_id }}</a>
         <span>{% event_label event %}</span>
-        <span class="text-slate-400">— {{ event.actor|default:_("système") }}</span>
+        <span class="text-slate-500">— {{ event.actor|default:_("système") }}</span>
       </li>
       {% empty %}<li class="text-slate-500">{% translate "Aucune activité." %}</li>{% endfor %}
     </ul>

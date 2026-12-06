@@ -58,9 +58,62 @@ def test_provider_down_keeps_the_page_working(tech_client, ticket, stub_provider
     stub_provider(error=AIUnavailable())
     response = tech_client.post(reverse("ai:classify", args=[ticket.pk]), **HTMX)
 
+    content = response.content.decode()
     assert response.status_code == 200
-    assert "pas pu répondre" in response.content.decode()  # the apostrophe is HTML-escaped
+    assert "le modèle est injoignable" in content  # readable reason, not the raw code
+    assert content.count("pas pu répondre") == 1  # said once, not in a banner too
     assert tech_client.get(reverse("tickets:detail", args=[ticket.pk])).status_code == 200
+
+
+def test_rejected_proposal_is_not_a_dead_end(tech_client, ticket, stub_provider):
+    # Audit IA1: after "Rejeter" the panel offered no button at all.
+    suggestion = services.request_classification(ticket, requested_by=None)
+    services.review_classification(suggestion, reviewer=UserFactory(), accept=False)
+
+    panel = tech_client.get(reverse("ai:panel", args=[ticket.pk]), **HTMX).content.decode()
+    assert "Proposer à nouveau" in panel
+    assert 'name="force" value="1"' in panel
+
+    provider = stub_provider(
+        answer={
+            "category": "Matériel",
+            "priority": "LOW",
+            "justification": "Autre lecture.",
+            "confidence": "LOW",
+        }
+    )
+    tech_client.post(reverse("ai:classify", args=[ticket.pk]), {"force": "1"}, **HTMX)
+
+    assert len(provider.calls) == 1  # the cache was bypassed
+    assert services.latest(ticket, AISuggestion.Kind.CLASSIFICATION).status == "PENDING"
+
+
+def test_no_request_button_when_quota_is_spent(tech_client, ticket, settings):
+    settings.AI_DAILY_CALL_LIMIT = 0
+    content = tech_client.get(reverse("ai:panel", args=[ticket.pk]), **HTMX).content.decode()
+    assert "Résumer le ticket" not in content
+    assert "Quota quotidien" in content
+
+
+def test_summary_update_offered_only_when_ticket_changed(tech_client, ticket):
+    services.request_summary(ticket, requested_by=None)
+    url = reverse("ai:panel", args=[ticket.pk])
+
+    assert "Mettre à jour" not in tech_client.get(url, **HTMX).content.decode()
+
+    ticket.description += " Le problème revient chaque matin."
+    ticket.save()
+    assert "Mettre à jour" in tech_client.get(url, **HTMX).content.decode()
+
+
+def test_pending_badge_only_when_there_is_something_to_validate(tech_client, ticket, settings):
+    settings.AI_DAILY_CALL_LIMIT = 0  # no automatic proposal
+    url = reverse("ai:panel", args=[ticket.pk])
+    assert "proposition à valider" not in tech_client.get(url, **HTMX).content.decode()
+
+    settings.AI_DAILY_CALL_LIMIT = 200
+    services.request_classification(ticket, requested_by=None)
+    assert "proposition à valider" in tech_client.get(url, **HTMX).content.decode()
 
 
 def test_review_applies_and_asks_htmx_to_reload(tech_client, ticket, categories):

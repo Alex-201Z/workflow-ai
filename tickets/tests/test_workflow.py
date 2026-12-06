@@ -128,6 +128,44 @@ def test_complete_intervention_sets_end_date():
     assert intervention.ended_at >= intervention.started_at
 
 
+def test_complete_intervention_keeps_the_end_time_entered():
+    # Audit F3: 10:00 -> 11:30 used to become 10:00 -> now (12 h 18 shown).
+    start = timezone.now() - timedelta(days=1)
+    end = start + timedelta(minutes=90)
+    intervention = InterventionFactory(started_at=start, ended_at=end)
+
+    intervention = services.complete_intervention(intervention, actor=UserFactory())
+
+    assert intervention.ended_at == end
+    assert intervention.duration == timedelta(minutes=90)
+
+
+def test_closed_ticket_refuses_new_and_completed_interventions():
+    # Audit F2: a closed ticket is read-only, as it already was for comments.
+    ticket = TicketFactory(status=S.CLOSED, resolved_at=timezone.now())
+    running = InterventionFactory(ticket=ticket)
+    tech = UserFactory()
+
+    with pytest.raises(services.InvalidTransition):
+        services.add_intervention(ticket, technician=tech, author=tech, description="x")
+    with pytest.raises(services.InvalidTransition):
+        services.complete_intervention(running, actor=tech)
+    running.refresh_from_db()
+    assert running.status != Intervention.Status.DONE
+    assert ticket.interventions.count() == 1
+
+
+def test_closed_ticket_page_offers_no_intervention_form(client):
+    ticket = TicketFactory(status=S.CLOSED, resolved_at=timezone.now())
+    InterventionFactory(ticket=ticket)
+    client.force_login(UserFactory())
+
+    content = client.get(reverse("tickets:detail", args=[ticket.pk])).content.decode()
+
+    assert reverse("tickets:add_intervention", args=[ticket.pk]) not in content
+    assert "Terminer" not in content
+
+
 # --- HTTP layer -------------------------------------------------------------
 
 

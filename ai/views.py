@@ -37,11 +37,13 @@ def _render_panel(request, ticket, *, error=None, review_form=None, auto_classif
         and classification.status == Status.PENDING
     ):
         review_form = ClassificationReviewForm.for_suggestion(classification)
+    summary = services.latest(ticket, Kind.SUMMARY)
     context = {
         "ticket": ticket,
         "ai_on": ai_enabled(),
         "classification": classification,
-        "summary": services.latest(ticket, Kind.SUMMARY),
+        "summary": summary,
+        "summary_current": services.summary_is_current(ticket, summary),
         "review_form": review_form,
         "error": error,
         "quota_left": services.quota_left(),
@@ -67,14 +69,17 @@ def panel(request, pk):
 def _request(request, pk, service):
     ticket = _ai_ticket(request, pk)
     error = None
+    # "force" skips the cache: used by "Proposer à nouveau" after a rejection.
+    force = request.POST.get("force") == "1"
     try:
-        suggestion = service(ticket, requested_by=request.user)
+        suggestion = service(ticket, requested_by=request.user, force=force)
     except services.AIDisabled:
         error = _("L'assistant IA est désactivé (mode sans IA).")
     except services.QuotaExceeded:
         error = _("Quota quotidien d'appels IA atteint. Réessayez demain.")
     else:
-        if suggestion.status == Status.FAILED:
+        # A failure is explained inside the panel itself; the banner would repeat it.
+        if suggestion.status == Status.FAILED and not is_htmx(request):
             error = _("L'IA n'a pas pu répondre. Le ticket reste utilisable normalement.")
     if not is_htmx(request):
         if error:

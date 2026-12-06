@@ -5,7 +5,7 @@
 <div class="mb-4">
   <a href="{% url 'tickets:list' %}" class="text-sm text-slate-500 hover:underline">← {% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}</a>
   <div class="mt-1 flex flex-wrap items-start gap-3">
-    <h1 class="text-2xl font-semibold"><span class="text-slate-400">#{{ ticket.pk }}</span> {{ ticket.title }}</h1>
+    <h1 class="min-w-0 text-2xl font-semibold wrap-anywhere"><span class="text-slate-500">#{{ ticket.pk }}</span> {{ ticket.title }}</h1>
     {% include "tickets/partials/status.html" %}
     <div class="ml-auto flex gap-2">
       {% if perms_wf.edit_ticket %}<a href="{% url 'tickets:update' ticket.pk %}" class="btn-secondary">{% translate "Modifier" %}</a>{% endif %}
@@ -43,7 +43,7 @@
   <div class="space-y-6 lg:col-span-2">
     <section class="card p-5">
       <h2 class="mb-2 font-semibold">{% translate "Description" %}</h2>
-      <p class="whitespace-pre-line text-sm text-slate-700">{{ ticket.description }}</p>
+      <p class="whitespace-pre-line text-sm text-slate-700 wrap-anywhere">{{ ticket.description }}</p>
       {% if ticket.tags.all %}
       <div class="mt-3 flex flex-wrap gap-1">{% for tag in ticket.tags.all %}<span class="badge bg-slate-50 text-slate-600 ring-slate-200">{{ tag.name }}</span>{% endfor %}</div>
       {% endif %}

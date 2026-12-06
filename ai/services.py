@@ -172,6 +172,17 @@ def request_summary(ticket: Ticket, *, requested_by, force=False) -> AISuggestio
     )
 
 
+def summary_is_current(ticket: Ticket, summary: AISuggestion | None) -> bool:
+    """True when the ticket has not changed since this summary was generated
+    (same input hash): asking again would only return the stored answer."""
+    if summary is None or summary.status == Status.FAILED or not ai_enabled():
+        return False
+    provider = get_provider()
+    system, user = prompts.summary_messages(ticket)
+    current = _input_hash(Kind.SUMMARY, provider.name, provider.model_name, system, user)
+    return summary.input_hash == current
+
+
 def latest(ticket: Ticket, kind: str) -> AISuggestion | None:
     return ticket.ai_suggestions.filter(kind=kind).select_related("reviewed_by").first()
 

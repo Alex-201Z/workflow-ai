@@ -4,7 +4,7 @@
 {% block content %}
 <div class="mx-auto max-w-2xl">
   <h1 class="mb-4 text-2xl font-semibold">
-    {% if ticket %}{% translate "Modifier le ticket" %} <span class="text-slate-400">#{{ ticket.pk }}</span>
+    {% if ticket %}{% translate "Modifier le ticket" %} <span class="text-slate-500">#{{ ticket.pk }}</span>
     {% elif user.is_client %}{% translate "Nouvelle demande" %}{% else %}{% translate "Nouveau ticket" %}{% endif %}
   </h1>
   {% if user.is_client and not ticket %}

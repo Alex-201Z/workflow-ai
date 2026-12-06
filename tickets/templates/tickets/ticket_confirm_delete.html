@@ -4,7 +4,7 @@
 {% block content %}
 <div class="card mx-auto max-w-lg p-6">
   <h1 class="text-lg font-semibold">{% translate "Supprimer définitivement ce ticket ?" %}</h1>
-  <p class="mt-2 text-sm text-slate-600">#{{ ticket.pk }} {{ ticket.title }}</p>
+  <p class="mt-2 text-sm text-slate-600 wrap-anywhere">#{{ ticket.pk }} {{ ticket.title }}</p>
   <p class="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{% translate "Ses commentaires, interventions et son historique seront supprimés aussi. Pour garder la trace, fermez plutôt le ticket." %}</p>
   <form method="post" class="mt-6 flex justify-end gap-2">
     {% csrf_token %}

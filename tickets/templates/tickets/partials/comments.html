@@ -8,7 +8,7 @@
         <span class="font-medium text-slate-700">{{ comment.author }}</span> · {{ comment.created_at|date:"d/m/Y H:i" }}
         {% if comment.is_internal %}<span class="ml-1 font-medium text-amber-800">{% translate "note interne" %}</span>{% endif %}
       </p>
-      <p class="whitespace-pre-line">{{ comment.body }}</p>
+      <p class="whitespace-pre-line wrap-anywhere">{{ comment.body }}</p>
     </li>
     {% empty %}<li class="text-sm text-slate-500">{% translate "Aucun échange pour le moment." %}</li>{% endfor %}
   </ul>

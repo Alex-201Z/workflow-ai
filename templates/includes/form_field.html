@@ -1,6 +1,7 @@
 <div>
   <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-red-600">*</span>{% endif %}</label>
   {{ field }}
-  {% if field.help_text %}<p class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>{% endif %}
-  {% for error in field.errors %}<p class="mt-1 text-xs text-red-700">{{ error }}</p>{% endfor %}
+  {# Django sets aria-describedby="<id>_helptext <id>_error" on the input: these ids make it point somewhere. #}
+  {% if field.help_text %}<p id="{{ field.auto_id }}_helptext" class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for error in field.errors %}<p class="mt-1 text-xs text-red-700">{{ error }}</p>{% endfor %}</div>{% endif %}
 </div>

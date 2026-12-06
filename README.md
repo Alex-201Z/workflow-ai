@@ -53,9 +53,10 @@ git clone <url-du-depot> workflow-ai
 cd workflow-ai
 cp .env.example .env          # puis renseigner SECRET_KEY
 docker compose up --build
+docker compose exec web python manage.py seed_demo   # dans un second terminal
 ```
 
-L'application répond sur http://localhost:8000.
+L'application répond sur http://localhost:8000 (les migrations sont appliquées au démarrage du conteneur).
 
 ### Option B : développement (PostgreSQL dans Docker, Django en local)
 
@@ -72,6 +73,18 @@ python manage.py runserver
 ```
 
 Dans l'image Docker, le CSS est compilé dans une étape Node séparée : l'image finale ne contient pas Node.
+
+### Mode démo (sans DEBUG, en local)
+
+Pour présenter l'application comme en production (pages 404/500 de l'application, aucune page technique de Django, pas de barre de débogage) sans passer par Docker :
+
+```powershell
+$env:DEBUG="False"                          # d'abord : collectstatic doit produire le manifeste WhiteNoise
+python manage.py collectstatic --noinput    # WhiteNoise sert ensuite staticfiles/
+python manage.py runserver 127.0.0.1:8010
+```
+
+Relancer `collectstatic` (toujours avec `DEBUG=False`) après toute modification du CSS. Sans manifeste, chaque page répond « Missing staticfiles manifest entry ».
 
 ## Données de démonstration
 
@@ -182,7 +195,7 @@ pytest --cov                  # avec couverture
 ruff check . && ruff format --check .
 ```
 
-167 tests, couverture 92 %. La CI GitHub Actions exécute ces mêmes commandes sur un PostgreSQL 17, et vérifie qu'aucune migration n'a été oubliée.
+178 tests, couverture 92 %. La CI GitHub Actions exécute ces mêmes commandes sur un PostgreSQL 17, et vérifie qu'aucune migration n'a été oubliée.
 
 ## Configuration
 

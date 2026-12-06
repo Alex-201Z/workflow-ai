@@ -8,7 +8,7 @@
         <p><span class="font-medium">{{ intervention.technician }}</span> · {{ intervention.get_status_display }}
           {% if intervention.started_at %}<span class="text-slate-500">· {{ intervention.started_at|date:"d/m H:i" }}{% if intervention.ended_at %} → {{ intervention.ended_at|date:"H:i" }}{% endif %}</span>{% endif %}
         </p>
-        <p class="text-slate-600">{{ intervention.description }}</p>
+        <p class="text-slate-600 wrap-anywhere">{{ intervention.description }}</p>
       </div>
       {% if intervention_form and intervention.status != "DONE" %}
       <form method="post" action="{% url 'tickets:complete_intervention' intervention.pk %}"

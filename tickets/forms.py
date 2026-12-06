@@ -153,8 +153,11 @@ class TicketFilterForm(forms.Form):
             # A client filters only their own tickets: no customer/technician filter.
             del self.fields["assigned_to"]
             del self.fields["customer"]
+        # The filter bar shows no visible <label>: aria-label gives each
+        # control its name for screen readers (audit UX3).
         for field in self.fields.values():
-            field.widget.attrs["class"] = "form-input"
+            field.widget.attrs.update({"class": "form-input", "aria-label": field.label})
+        self.fields["q"].widget.attrs["placeholder"] = _("Rechercher…")
 
     def filter(self, queryset):
         if not self.is_valid():
