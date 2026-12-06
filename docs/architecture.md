@@ -147,7 +147,7 @@ Le tableau des transitions est un dictionnaire dans `tickets/services.py`. Le cl
 
 ## Tests
 
-- **pytest-django** et **factory_boy** ; 178 tests, couverture 92 % (`pytest --cov`).
+- **pytest-django** et **factory_boy** ; 179 tests, couverture 92 % (`pytest --cov`).
 - Les tests tournent sur un vrai PostgreSQL (localement dans Docker, en CI dans un service GitHub Actions) : les contraintes `CHECK`, le JSONB et le SQL brut sont testés pour de vrai.
 - Aucun test n'appelle un vrai modèle d'IA : fournisseur simulé et `httpx.MockTransport` (voir [ia.md](ia.md)).
 - Une matrice de permissions teste chaque rôle sur chaque page (`accounts/tests/test_auth_and_permissions.py`).

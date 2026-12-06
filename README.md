@@ -197,7 +197,7 @@ pytest --cov                  # avec couverture
 ruff check . && ruff format --check .
 ```
 
-178 tests, couverture 92 %. La CI GitHub Actions exécute ces mêmes commandes sur un PostgreSQL 17, et vérifie qu'aucune migration n'a été oubliée.
+179 tests, couverture 92 %. La CI GitHub Actions exécute ces mêmes commandes sur un PostgreSQL 17, et vérifie qu'aucune migration n'a été oubliée.
 
 ## Configuration
 

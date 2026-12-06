@@ -320,6 +320,10 @@ class Command(BaseCommand):
                 days=self.rng.randint(0, 25), hours=self.rng.randint(0, 8)
             )
             status = Ticket.Status.NEW if category is None else next(statuses)
+            if status != Ticket.Status.NEW:
+                # Its replayed life cycle lasts up to ~26 h: started 2 days ago at
+                # least, no comment or event ends up dated in the future.
+                created_at = min(created_at, self.now - timedelta(days=2))
 
             ticket = Ticket.objects.create(
                 title=title,
