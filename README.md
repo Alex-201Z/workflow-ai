@@ -185,6 +185,8 @@ ollama pull qwen3:4b-instruct-2507-q4_K_M
 python manage.py ai_warmup    # charge le modèle en mémoire avant une démo
 ```
 
+Avec l'option A (Docker), Ollama reste installé sur la machine hôte : `docker-compose.yml` fait déjà pointer le conteneur vers `http://host.docker.internal:11434`. Mettre `AI_PROVIDER=ollama` dans `.env`, relancer `docker compose up -d`, puis `docker compose exec web python manage.py ai_warmup`.
+
 Le premier chargement du modèle a pris de 26 s à 72 s selon les essais ; ensuite une classification répond en 3 à 4 s sur la machine de développement. Détails et mesures : [docs/ia.md](docs/ia.md).
 
 ## Tests et qualité
