@@ -16,7 +16,8 @@
       <div class="flex flex-wrap gap-4 text-sm">
         {% if perms_wf.view_dashboard %}<a href="{% url 'dashboard:index' %}" class="hover:text-teal-200">{% translate "Tableau de bord" %}</a>{% endif %}
         <a href="{% url 'tickets:list' %}" class="hover:text-teal-200">{% if user.is_client %}{% translate "Mes demandes" %}{% else %}{% translate "Tickets" %}{% endif %}</a>
-        {% if perms_wf.view_customers %}<a href="{% url 'customers:list' %}" class="hover:text-teal-200">{% translate "Clients" %}</a>{% endif %}      </div>
+        {% if perms_wf.view_customers %}<a href="{% url 'customers:list' %}" class="hover:text-teal-200">{% translate "Clients" %}</a>{% endif %}
+      </div>
       <div class="ml-auto flex items-center gap-3 text-sm">
         <span>{{ user }} <span class="ml-1 rounded bg-teal-800 px-1.5 py-0.5 text-xs text-teal-100">{{ user.get_role_display }}</span></span>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}
