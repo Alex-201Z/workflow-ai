@@ -22,7 +22,7 @@ def test_seed_creates_one_account_per_role_and_coherent_tickets():
     roles = set(User.objects.values_list("role", flat=True))
     assert roles == {"ADMIN", "MANAGER", "TECHNICIAN", "CLIENT"}
     assert Ticket.objects.count() == 18
-    # Tickets left for the AI to classify.
+    # Tickets left to classify by the support team.
     assert Ticket.objects.filter(status=Ticket.Status.NEW, category__isnull=True).count() == 4
     # Every ticket has at least its creation event.
     assert not Ticket.objects.filter(events__isnull=True).exists()

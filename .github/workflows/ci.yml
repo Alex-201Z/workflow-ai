@@ -28,7 +28,6 @@ jobs:
     env:
       SECRET_KEY: ci-only-not-secret
       DATABASE_URL: postgres://workflow:workflow@localhost:5432/workflow
-      AI_PROVIDER: fake
 
     steps:
       - uses: actions/checkout@v5

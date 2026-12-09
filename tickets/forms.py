@@ -17,7 +17,7 @@ class ClientTicketForm(StyledFormMixin, forms.ModelForm):
     """What a client fills in: no customer, priority or category field.
 
     The customer comes from the logged-in user; the classification is the
-    support team's job (helped by the AI).
+    support team's job.
     """
 
     class Meta:
@@ -41,7 +41,7 @@ class StaffTicketCreateForm(StyledFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
-        self.fields["category"].help_text = _("Laisser vide pour demander une proposition à l'IA.")
+        self.fields["category"].help_text = _("Laisser vide si le ticket reste à classer.")
 
 
 class TicketUpdateForm(StyledFormMixin, forms.ModelForm):

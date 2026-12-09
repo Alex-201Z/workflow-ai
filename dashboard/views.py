@@ -63,7 +63,6 @@ class DashboardView(PermissionRequiredMixin, TemplateView):
             per_day=per_day,
             per_day_max=_max(per_day, "count"),
             per_day_total=sum(d["count"] for d in per_day),
-            ai=queries.ai_stats(now),
             events=queries.recent_events(),
             urls={
                 "open": tickets_url(status="OPEN"),

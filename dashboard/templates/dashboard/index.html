@@ -79,7 +79,7 @@
     {% endfor %}
   </section>
 
-  <section class="card p-5">
+  <section class="card p-5 lg:col-span-2">
     <h2 class="mb-3 font-semibold">{% translate "Charge des techniciens" %}</h2>
     <p class="-mt-2 mb-2 text-xs text-slate-500">{% translate "Tickets ouverts assignés" %}</p>
     {% for tech in workload %}
@@ -88,21 +88,6 @@
     {% empty %}
     <p class="text-sm text-slate-500">{% translate "Aucun technicien actif." %}</p>
     {% endfor %}
-  </section>
-
-  <section class="card p-5">
-    <h2 class="font-semibold">{% translate "Assistant IA" %}</h2>
-    <p class="mb-3 text-sm text-slate-500">{% blocktranslate with calls=ai.calls failed=ai.failed %}30 derniers jours : {{ calls }} appels, {{ failed }} en échec{% endblocktranslate %}{% if ai.avg_latency_ms %} · {% blocktranslate with ms=ai.avg_latency_ms|floatformat:0 %}{{ ms }} ms en moyenne{% endblocktranslate %}{% endif %}.</p>
-    {% if ai.reviewed %}
-    <p class="mb-1 text-xs text-slate-500">{% blocktranslate count n=ai.reviewed %}Décision humaine sur {{ n }} classification{% plural %}Décisions humaines sur {{ n }} classifications{% endblocktranslate %}</p>
-    {% translate "Acceptée" as l1 %}{% translate "Corrigée" as l2 %}{% translate "Rejetée" as l3 %}
-    {% include "dashboard/_bar.html" with label=l1 count=ai.accepted_pct max=100 suffix=" %" url="" %}
-    {% include "dashboard/_bar.html" with label=l2 count=ai.modified_pct max=100 suffix=" %" url="" %}
-    {% include "dashboard/_bar.html" with label=l3 count=ai.rejected_pct max=100 suffix=" %" url="" %}
-    {% else %}
-    <p class="text-sm text-slate-500">{% translate "Aucune classification validée pour l'instant." %}</p>
-    {% endif %}
-    {% if ai.pending %}<p class="mt-2 text-sm">{% blocktranslate count n=ai.pending %}{{ n }} proposition attend une validation.{% plural %}{{ n }} propositions attendent une validation.{% endblocktranslate %}</p>{% endif %}
   </section>
 
   <section class="card p-5 lg:col-span-3">

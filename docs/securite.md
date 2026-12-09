@@ -15,7 +15,7 @@ Ce document liste les risques pris en compte, la mesure appliquée, où elle se 
 | Changer le statut (workflow complet) | non | oui | oui | oui |
 | Prendre en charge | non | oui | non | non |
 | Gérer les interventions | non | oui | oui | oui |
-| Assistant IA, tableau de bord | non | oui | oui | oui |
+| Tableau de bord | non | oui | oui | oui |
 | Voir les clients | non | oui | oui | oui |
 | Créer ou modifier un client | non | non | oui | oui |
 | Supprimer un ticket | non | non | non | oui |
@@ -43,19 +43,9 @@ Toutes ces règles sont dans un seul fichier, `accounts/permissions.py`. La matr
 - Sur le dépôt GitHub, la détection de secrets avec blocage au `git push` et les mises à jour de sécurité Dependabot sont activées.
 - Le mot de passe des comptes de démonstration (`demo-pass-2026`) est public **volontairement** : il ne protège que des données fictives et sert à la démonstration. Il ne doit pas exister sur un serveur réel.
 
-## Confidentialité et IA
-
-- **Aucune donnée ne quitte la machine** : le modèle tourne localement (Ollama).
-- **Minimisation** : le prompt contient le problème, pas l'identité. Les auteurs des messages deviennent « Client » ou « Technicien » ; ni nom, ni e-mail, ni téléphone, ni nom d'entreprise. Un test le vérifie.
-- **Journaux sans contenu** : un appel IA est journalisé avec le numéro du ticket, le modèle, la latence, le nombre de jetons et le résultat, jamais le texte. Un test vérifie qu'aucun mot du ticket n'apparaît dans les journaux.
-- **Pas de stockage du prompt** : la base garde la réponse validée et une empreinte SHA-256 de l'entrée (pour le cache), pas le texte envoyé.
-- **Injection de prompt** : le texte du client est encadré par des balises `<ticket>` et présenté comme une donnée ; la réponse doit respecter un schéma strict ; et surtout, rien n'est appliqué sans validation humaine.
-- Les clients ne voient jamais le panneau IA ; ses URL renvoient 403 pour eux.
-
 ## Ce qui n'est pas couvert (à faire avant une mise en production)
 
 - **HTTPS** : `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` et HSTS sont à activer derrière un proxy HTTPS. Ils ne le sont pas ici, car la démonstration tourne en HTTP sur `localhost`.
 - **Tentatives de connexion** : pas de limitation du nombre d'essais (par exemple avec `django-axes`), pas de double authentification.
-- **Limitation de débit** des appels IA par utilisateur : seul un quota global par jour existe.
-- **Journal d'audit** des actions faites dans l'interface d'administration Django (en dehors de l'historique Django intégré).
+- **Journal d'audit** des connexions et des actions hors tickets (création ou modification d'un client, par exemple) : seul l'historique des tickets est tracé.
 - **Données personnelles (RGPD)** : pas de durée de conservation ni d'export ou d'effacement à la demande d'un client.

@@ -1,9 +1,9 @@
 """
 Django settings for WORKFLOW AI.
 
-Every value that changes between environments (secrets, database, debug flag,
-AI provider) is read from environment variables, loaded from a `.env` file in
-development. Nothing secret is ever written in this file.
+Every value that changes between environments (secrets, database, debug flag)
+is read from environment variables, loaded from a `.env` file in development.
+Nothing secret is ever written in this file.
 """
 
 from pathlib import Path
@@ -17,11 +17,6 @@ env = environ.Env(
     DEBUG_TOOLBAR=(bool, False),
     ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
     CSRF_TRUSTED_ORIGINS=(list, []),
-    AI_PROVIDER=(str, "fake"),
-    AI_TIMEOUT_SECONDS=(float, 30.0),
-    AI_DAILY_CALL_LIMIT=(int, 200),
-    OLLAMA_BASE_URL=(str, "http://localhost:11434"),
-    OLLAMA_MODEL=(str, "qwen3:4b-instruct-2507-q4_K_M"),
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
@@ -33,7 +28,6 @@ ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -43,7 +37,6 @@ INSTALLED_APPS = [
     "accounts",
     "customers",
     "tickets",
-    "ai",
     "dashboard",
 ]
 
@@ -137,16 +130,6 @@ SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False  # HTMX reads the token from the page, not the cookie
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
-
-# --- AI ---------------------------------------------------------------------
-# "fake" is a deterministic provider used in tests and as a fallback;
-# "ollama" calls a local model; "none" disables AI features entirely.
-
-AI_PROVIDER = env("AI_PROVIDER")
-AI_TIMEOUT_SECONDS = env("AI_TIMEOUT_SECONDS")
-AI_DAILY_CALL_LIMIT = env("AI_DAILY_CALL_LIMIT")
-OLLAMA_BASE_URL = env("OLLAMA_BASE_URL")
-OLLAMA_MODEL = env("OLLAMA_MODEL")
 
 # --- Logging ----------------------------------------------------------------
 

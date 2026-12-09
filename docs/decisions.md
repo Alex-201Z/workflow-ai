@@ -1,12 +1,12 @@
 # Choix techniques
 
-Chaque choix est présenté de la même façon : ce qui a été choisi, l'alternative écartée, pourquoi, et la limite assumée. Les choix qui touchent à la sécurité sont détaillés dans [securite.md](securite.md), ceux de l'IA dans [ia.md](ia.md).
+Chaque choix est présenté de la même façon : ce qui a été choisi, l'alternative écartée, pourquoi, et la limite assumée. Les choix qui touchent à la sécurité sont détaillés dans [securite.md](securite.md).
 
 ## Interface
 
 ### 1. Rendu serveur + HTMX plutôt qu'une application React
 
-- **Choix** : gabarits Django ; HTMX remplace des fragments (filtres de la liste, commentaires, panneau IA).
+- **Choix** : gabarits Django ; HTMX remplace des fragments (filtres de la liste, commentaires, historique).
 - **Alternative** : API REST (Django REST Framework) + React.
 - **Pourquoi** : une seule base de code, une seule couche de validation et de permissions (côté serveur), pas de duplication des règles dans le navigateur. Pour un outil interne de gestion, l'interactivité nécessaire est modeste.
 - **Limite** : pour une interface très riche (glisser-déposer, mises à jour en temps réel), un framework JavaScript serait plus adapté. Pas d'API publique pour une application mobile.
@@ -31,7 +31,7 @@ Chaque choix est présenté de la même façon : ce qui a été choisi, l'altern
 
 - **Choix** : PostgreSQL 17 partout (développement, tests, CI, Docker).
 - **Alternative** : SQLite en développement et en tests.
-- **Pourquoi** : le projet s'appuie sur des fonctions propres à PostgreSQL (JSONB, `COUNT ... FILTER`, `generate_series`, `SELECT ... FOR UPDATE`) ; tester sur un autre moteur que la production cacherait des erreurs.
+- **Pourquoi** : le projet s'appuie sur des fonctions propres à PostgreSQL (`COUNT ... FILTER`, `generate_series`, `SELECT ... FOR UPDATE`) ; tester sur un autre moteur que la production cacherait des erreurs.
 - **Limite** : il faut Docker pour lancer les tests.
 
 ### 5. Utilisateur personnalisé dès la première migration
@@ -44,7 +44,7 @@ Chaque choix est présenté de la même façon : ce qui a été choisi, l'altern
 ### 6. Un champ « rôle » plutôt que les groupes et permissions de Django
 
 - **Choix** : quatre rôles fixes (administrateur, responsable, technicien, client) et des fonctions de permission dans `accounts/permissions.py`.
-- **Alternative** : `Group` et `Permission` de Django, configurables dans l'administration.
+- **Alternative** : `Group` et `Permission` de Django, configurables par des cases à cocher.
 - **Pourquoi** : les règles réelles dépendent aussi des données (« ses propres tickets », « ticket ouvert ») ; des fonctions Python lisibles et testées par une matrice expriment cela mieux que des cases à cocher.
 - **Limite** : ajouter un rôle demande une modification de code (c'est voulu : un rôle change la sécurité).
 
@@ -57,7 +57,7 @@ Chaque choix est présenté de la même façon : ce qui a été choisi, l'altern
 
 ### 8. Un seul historique (`TicketEvent`)
 
-- **Choix** : une table d'événements alimentée par les services (création, statut, priorité, catégorie, assignation, commentaire, intervention, suggestion IA appliquée).
+- **Choix** : une table d'événements alimentée par les services (création, statut, priorité, catégorie, assignation, commentaire, intervention).
 - **Alternative** : `django-simple-history` (copie complète de chaque version).
 - **Pourquoi** : on enregistre des événements métier lisibles (« Priorité : Moyenne → Critique ») plutôt que des copies de lignes ; c'est aussi la source du fil d'activité du tableau de bord.
 - **Limite** : un champ non suivi (le titre, par exemple) ne laisse pas de trace.
@@ -86,7 +86,7 @@ Chaque choix est présenté de la même façon : ce qui a été choisi, l'altern
 
 ### 12. Verrou sur le ticket pendant un changement
 
-- **Choix** : `SELECT ... FOR UPDATE` avant un changement de statut, une prise en charge, un commentaire, une intervention ou l'application d'une suggestion IA.
+- **Choix** : `SELECT ... FOR UPDATE` avant un changement de statut, une prise en charge, un commentaire, ou une intervention.
 - **Pourquoi** : deux techniciens qui cliquent en même temps sont servis l'un après l'autre, et la décision se prend sur l'état réel en base, pas sur la page affichée une minute plus tôt.
 - **Limite** : aucune à ce volume.
 
@@ -104,43 +104,36 @@ Chaque choix est présenté de la même façon : ce qui a été choisi, l'altern
 - **Pourquoi** : éviter le problème N+1 (une requête par ligne affichée). Un test vérifie que 2 ou 40 tickets donnent le même nombre de requêtes.
 - **Limite** : les chiffres sont recalculés à chaque visite ; à grande échelle, mettre la page en cache quelques minutes.
 
-## Intelligence artificielle (résumé, détail dans [ia.md](ia.md))
+## Périmètre
 
-### 15. Modèle local avec Ollama
+### 15. Pas d'interface d'administration Django
 
-- **Choix** : `qwen3:4b-instruct` servi par Ollama sur la machine.
-- **Alternative** : une API en ligne (OpenAI, Anthropic, Mistral).
-- **Pourquoi** : coût nul ; les données des clients ne quittent pas la machine ; le fournisseur est derrière une interface, donc une API en ligne se branche en écrivant une seule classe.
-- **Limite** : un petit modèle se trompe plus qu'un grand ; il faut une machine capable de le faire tourner.
+- **Choix** : `django.contrib.admin` n'est pas installé ; tout se fait dans les écrans de l'application.
+- **Alternative** : garder `/admin/` pour l'administrateur.
+- **Pourquoi** : l'admin Django contourne les règles métier (services, historique, permissions par rôle) : un changement de statut fait depuis `/admin/` ne laisserait aucune trace dans l'historique. Une seule porte d'entrée, celle de l'application.
+- **Limite** : il n'y a pas encore d'écran pour gérer les catégories, les étiquettes et les comptes utilisateurs ; ils sont créés par `seed_demo` (ou `python manage.py createsuperuser` pour un administrateur). C'est le prochain écran à ajouter.
 
-### 16. L'IA propose, l'humain décide
+### 16. Pas d'assistant IA dans cette version
 
-- **Choix** : l'IA écrit une `AISuggestion`, jamais le ticket ; un technicien accepte (éventuellement en corrigeant) ou rejette.
-- **Pourquoi** : la classification et la priorité sont des décisions métier ; un modèle peut se tromper ou être manipulé par le texte du client.
-- **Limite** : un clic de plus pour le technicien.
-
-### 17. Appels IA synchrones
-
-- **Choix** : l'appel au modèle se fait pendant la requête, mais le panneau IA est chargé après la page.
-- **Alternative** : une file de tâches (Celery + Redis).
-- **Pourquoi** : simple, suffisant pour une démonstration avec des réponses en 3 à 5 secondes, et la page du ticket n'attend jamais le modèle.
-- **Limite** : pendant l'appel, un processus du serveur est occupé. En production, l'appel irait dans une tâche Celery (prévu après la présentation).
+- **Choix** : l'application ne contient pas de fonction d'IA ; la classification est faite par l'équipe support.
+- **Pourquoi** : livrer un cœur métier complet, testé et que l'auteur peut expliquer ligne par ligne, plutôt qu'une fonction de plus.
+- **Piste** : une IA locale qui *propose* une catégorie et une priorité, validées par un technicien avant d'être appliquées (voir le README).
 
 ## Outillage
 
-### 18. pytest et factory_boy
+### 17. pytest et factory_boy
 
 - **Choix** : pytest-django, factories, fixtures.
 - **Alternative** : `unittest` de Django avec des fixtures JSON.
 - **Pourquoi** : tests plus courts, paramétrage (`@pytest.mark.parametrize`) pour la matrice des permissions, données de test construites en une ligne.
 
-### 19. Ruff
+### 18. Ruff
 
 - **Choix** : un seul outil pour le style et la détection d'erreurs.
 - **Alternative** : Black + Flake8 + isort.
 - **Pourquoi** : un outil, une configuration, très rapide.
 
-### 20. WhiteNoise et Gunicorn
+### 19. WhiteNoise et Gunicorn
 
 - **Choix** : Gunicorn sert l'application, WhiteNoise sert les fichiers statiques.
 - **Alternative** : Nginx devant Gunicorn.

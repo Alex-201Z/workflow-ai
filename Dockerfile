@@ -10,7 +10,6 @@ COPY templates ./templates
 COPY accounts ./accounts
 COPY customers ./customers
 COPY tickets ./tickets
-COPY ai ./ai
 COPY dashboard ./dashboard
 RUN mkdir -p static/css && npm run build:css
 

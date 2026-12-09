@@ -5,7 +5,6 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.tests.factories import UserFactory
-from ai.models import AISuggestion
 from dashboard import queries
 from dashboard.templatetags.dashboard_tags import bar_pct, short_duration
 from tickets.models import Ticket
@@ -99,36 +98,6 @@ def test_created_per_day_fills_empty_days_and_uses_local_dates():
     assert rows[-1]["count"] == 2
     assert rows[-4]["count"] == 1
     assert sum(r["count"] for r in rows) == 3
-
-
-def test_ai_stats_rates():
-    ticket = TicketFactory()
-    kind, status = AISuggestion.Kind, AISuggestion.Status
-    for s, latency in [
-        (status.ACCEPTED, 1000),
-        (status.ACCEPTED, 3000),
-        (status.MODIFIED, 2000),
-        (status.REJECTED, 2000),
-        (status.FAILED, 30000),  # a timeout must not inflate the latency
-        (status.PENDING, 2000),
-    ]:
-        AISuggestion.objects.create(
-            ticket=ticket,
-            kind=kind.CLASSIFICATION,
-            status=s,
-            latency_ms=latency,
-            input_hash="x" * 64,
-            provider="fake",
-        )
-
-    stats = queries.ai_stats()
-
-    assert stats["calls"] == 6
-    assert stats["failed"] == 1
-    assert stats["avg_latency_ms"] == 2000
-    assert stats["reviewed"] == 4
-    assert (stats["accepted_pct"], stats["modified_pct"], stats["rejected_pct"]) == (50, 25, 25)
-    assert stats["pending"] == 1
 
 
 def test_bar_pct_and_duration_filters():

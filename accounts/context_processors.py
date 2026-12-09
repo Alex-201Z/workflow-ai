@@ -13,7 +13,6 @@ def user_permissions(request):
             "see_internal_notes": permissions.can_see_internal_notes(user),
             "manage_interventions": permissions.can_manage_interventions(user),
             "take_ticket": permissions.can_take_ticket(user),
-            "use_ai": permissions.can_use_ai(user),
             "view_dashboard": permissions.can_view_dashboard(user),
         }
     }

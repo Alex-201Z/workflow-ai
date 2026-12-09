@@ -52,11 +52,6 @@ def can_view_dashboard(user) -> bool:
     return user.is_authenticated and user.role in STAFF_ROLES
 
 
-def can_use_ai(user) -> bool:
-    """Ask for and review AI suggestions. Clients never see the AI panel."""
-    return user.is_authenticated and user.role in STAFF_ROLES
-
-
 class PermissionRequiredMixin(AccessMixin):
     """Class-based view guard: set `permission` to one of the functions above.
 

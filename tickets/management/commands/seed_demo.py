@@ -52,7 +52,7 @@ USERS = [
     ("lea", "Léa", "Petit", User.Role.CLIENT, 3),
 ]
 
-# title, description, category (None = left for the AI to classify), priority, tags
+# title, description, category (None = left to classify), priority, tags
 TICKETS = [
     (
         "Plus d'internet au service comptabilité",
@@ -299,8 +299,6 @@ class Command(BaseCommand):
                 email=f"{username}@workflow-ai.example",
                 role=role,
                 customer=customers[customer_index] if customer_index is not None else None,
-                is_staff=role == User.Role.ADMIN,  # only the admin opens /admin/
-                is_superuser=role == User.Role.ADMIN,
             )
             user.set_password(password)  # hashed, never stored in clear
             user.save()

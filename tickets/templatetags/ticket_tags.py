@@ -76,9 +76,5 @@ def event_label(event):
             if event.new_value:
                 return _("Assigné à %(name)s") % {"name": event.new_value}
             return _("Assignation retirée")
-        case t.AI_SUGGESTION_APPLIED:
-            if event.new_value == "MODIFIED":
-                return _("Classification IA validée avec corrections")
-            return _("Classification IA validée")
         case _:
             return event.get_event_type_display()

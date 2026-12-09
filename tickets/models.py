@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 
 
 class Category(models.Model):
-    """Type of problem (hardware, network…). Proposed by the AI, validated by a human."""
+    """Type of problem (hardware, network…), chosen by the support team."""
 
     name = models.CharField(_("nom"), max_length=100, unique=True)
     description = models.TextField(_("description"), blank=True)
@@ -95,7 +95,7 @@ class Ticket(models.Model):
     category = models.ForeignKey(
         Category,
         verbose_name=_("catégorie"),
-        null=True,  # empty until a human (or an accepted AI suggestion) sets it
+        null=True,  # empty until the support team classifies the ticket
         blank=True,
         on_delete=models.PROTECT,
         related_name="tickets",
@@ -181,7 +181,6 @@ class TicketEvent(models.Model):
         ASSIGNED = "ASSIGNED", _("Assignation")
         COMMENTED = "COMMENTED", _("Commentaire")
         INTERVENTION_ADDED = "INTERVENTION_ADDED", _("Intervention")
-        AI_SUGGESTION_APPLIED = "AI_SUGGESTION_APPLIED", _("Suggestion IA appliquée")
 
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="events")
     actor = models.ForeignKey(

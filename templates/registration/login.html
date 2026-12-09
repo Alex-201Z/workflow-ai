@@ -4,7 +4,7 @@
 {% block content %}
 <div class="mx-auto mt-16 max-w-sm">
   <h1 class="mb-1 text-center text-2xl font-semibold">WORKFLOW <span class="text-teal-700">AI</span></h1>
-  <p class="mb-6 text-center text-sm text-slate-500">{% translate "Demandes clients et interventions, assistées par IA" %}</p>
+  <p class="mb-6 text-center text-sm text-slate-500">{% translate "Demandes clients et interventions" %}</p>
   <form method="post" class="card space-y-4 p-6">
     {% csrf_token %}
     {% if form.non_field_errors %}

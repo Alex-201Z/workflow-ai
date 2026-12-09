@@ -13,7 +13,6 @@ from django.db.models import Avg, Count, F, Q
 from django.utils import timezone
 
 from accounts.models import User
-from ai.models import AISuggestion
 from tickets.models import Ticket, TicketEvent
 
 OPEN = Q(status__in=Ticket.OPEN_STATUSES)
@@ -99,26 +98,6 @@ def created_per_day(days: int = 30) -> list[dict]:
     with connection.cursor() as cursor:
         cursor.execute(CREATED_PER_DAY_SQL, {"tz": settings.TIME_ZONE, "days": days})
         return [{"day": day, "count": count} for day, count in cursor.fetchall()]
-
-
-def ai_stats(now=None) -> dict:
-    """How the AI is used and how often humans agree with it (30 days)."""
-    since = (now or timezone.now()) - timedelta(days=30)
-    status, classification = AISuggestion.Status, Q(kind=AISuggestion.Kind.CLASSIFICATION)
-    stats = AISuggestion.objects.filter(created_at__gte=since).aggregate(
-        calls=Count("pk"),
-        failed=Count("pk", filter=Q(status=status.FAILED)),
-        avg_latency_ms=Avg("latency_ms", filter=~Q(status=status.FAILED)),
-        pending=Count("pk", filter=classification & Q(status=status.PENDING)),
-        accepted=Count("pk", filter=classification & Q(status=status.ACCEPTED)),
-        modified=Count("pk", filter=classification & Q(status=status.MODIFIED)),
-        rejected=Count("pk", filter=classification & Q(status=status.REJECTED)),
-    )
-    reviewed = stats["accepted"] + stats["modified"] + stats["rejected"]
-    stats["reviewed"] = reviewed
-    for key in ("accepted", "modified", "rejected"):
-        stats[f"{key}_pct"] = round(100 * stats[key] / reviewed) if reviewed else None
-    return stats
 
 
 def recent_events(limit: int = 8) -> list[TicketEvent]:
